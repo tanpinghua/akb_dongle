@@ -109,19 +109,19 @@
   .pop button span { color: var(--muted); font-size: 12px; }
   .pop .def { color: var(--muted); font-size: 11px; font-weight: normal; }
   /* LED tables with animated pattern dots */
-  .ledgrid { display: grid; gap: 18px; }
-  table.leds { width: 100%; border-collapse: collapse; font-size: 13px; }
-  table.leds th { text-align: left; color: var(--muted); font-weight: 600; font-size: 12px; padding: 6px 8px 6px 0; border-bottom: 1px solid var(--line); }
-  table.leds td { padding: 7px 8px 7px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .ledgrid { display: grid; gap: 10px; }
+  table.leds { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 1.25; }
+  table.leds th { text-align: left; color: var(--muted); font-weight: 600; font-size: 12px; padding: 2px 8px 3px 0; border-bottom: 1px solid var(--line); }
+  table.leds td { padding: 3px 8px 3px 0; border-bottom: 1px solid var(--line); vertical-align: middle; }
   table.leds tr:last-child td { border-bottom: 0; }
   table.leds td:first-child { white-space: nowrap; width: 1%; }
   table.leds td:nth-child(2) { width: 42%; }
-  table.leds td.p { white-space: normal; padding-top: 10px; }
+  table.leds td.p { white-space: normal; padding-top: 5px; }
   table.leds .p { color: var(--muted); font-size: 12px; }
   table.leds tr.now td { background: var(--accent-soft); }
   table.leds tr.now td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
   .ld { --on: #3bd16f; --off: var(--line); display: inline-block; width: 12px; height: 12px; border-radius: 50%;
-        background: var(--off); margin: 0 8px 0 6px; vertical-align: -1px; }
+        background: var(--off); margin: 0 8px 0 6px; vertical-align: -2px; }
   .ld.on { background: var(--on); box-shadow: 0 0 5px var(--on); }
   .ld[class*=" a-"] { animation-iteration-count: infinite; animation-timing-function: step-end; }
   .a-typing   { animation: typing 1.4s infinite step-end; }
