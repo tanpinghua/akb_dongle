@@ -47,12 +47,12 @@ dongle over USB; the dongle stays a normal keyboard, and nothing is sent to the 
 2. Open the [settings page](https://tanpinghua.github.io/akb_dongle/) in **Google Chrome** or
    **Microsoft Edge** (other browsers can't talk to USB devices).
 3. In section **1 Dongle**, click **Connect to dongle** and choose **AKB Dongle** in the list.
-4. Section **2 Wireless Keyboard** says "Pairing – searching for a keyboard in pairing mode".
+4. Section **4 Wireless Keyboard** says "Pairing – searching for a keyboard in pairing mode".
    (If not, click **Pair keyboard**.)
 5. Turn the Apple keyboard off, then hold its power button until its light blinks.
 6. When the page says **"Type 0000 then Enter on the keyboard now"**, type `0000` and press
    Enter on the Apple keyboard.
-7. Section 2 now shows **Connected**, with the keyboard's name and battery level. You can change
+7. Section 4 now shows **Connected**, with the keyboard's name and battery level. You can change
    what the special keys do in section **3 Remap keys**.
 
 From then on the keyboard reconnects by itself: just press a key to wake it.

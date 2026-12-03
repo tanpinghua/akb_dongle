@@ -170,46 +170,8 @@
     </div>
   </section>
 
-  <section class="card off" id="kbSec">
-    <div class="sec-head"><span class="num">2</span><h2>Wireless Keyboard</h2></div>
-    <p class="hint">Only for the older <b>Apple Wireless Keyboard</b>: the aluminium one that takes
-      <b>2 &times; AA batteries</b> (model A1314). Newer Magic Keyboards with a built-in battery are not supported.
-      The keyboard connects to the dongle over Bluetooth.</p>
-    <div class="status">
-      <span class="dot" id="kbDot"></span>
-      <span class="grow" id="kbText">Connect to the dongle first (section 1)</span>
-    </div>
-    <div class="tiles" id="kbTiles" hidden>
-      <div class="tile"><div class="k">Battery</div><div class="v" id="tBattery">&ndash;</div><div class="d" id="tBatteryD"></div></div>
-      <div class="tile"><div class="k">Keyboard</div><div class="v" id="tName">&ndash;</div><div class="d" id="tAddr"></div></div>
-      <div class="tile"><div class="k">Connected for</div><div class="v" id="tConn">&ndash;</div><div class="d" id="tConnD"></div></div>
-    </div>
-    <div class="actions">
-      <button class="btn" id="pairBtn">Pair new keyboard</button>
-      <button class="btn danger" id="unpairBtn">Unpair keyboard</button>
-    </div>
-    <div class="msg" id="kbMsg"></div>
-  </section>
-
-  <section class="card off" id="kbCard">
-    <div class="sec-head"><span class="num">3</span><h2>Remap keys</h2></div>
-    <p class="hint">Click a key with a blue outline to choose what it does. The small label shows what the key sends now.</p>
-    <div class="kbwrap"><div class="kb"><div class="inner" id="kb"></div></div></div>
-    <div class="legend">
-      <span>Fn + &larr; &rarr; &uarr; &darr; = Home, End, Page Up, Page Down</span>
-      <span>Fn + delete = Del</span>
-      <span>Fn + return = Insert</span>
-      <span>Fn + esc = switch top row</span>
-    </div>
-    <div class="actions">
-      <button class="btn" id="resetBtn">Reset keys to default</button>
-    </div>
-    <div class="msg" id="actionMsg"></div>
-    <div class="pop" id="pop" hidden></div>
-  </section>
-
   <section class="card">
-    <div class="sec-head"><span class="num">4</span><h2>Dongle LED and button</h2></div>
+    <div class="sec-head"><span class="num">2</span><h2>Dongle LED and button</h2></div>
     <p class="hint">The light and the BOOTSEL button on the dongle (the Pico board). The highlighted row is what the LED shows right now.</p>
     <div class="ledgrid">
       <table class="leds">
@@ -231,6 +193,45 @@
       </table>
     </div>
     <details><summary>Dongle log</summary><pre id="log"></pre></details>
+  </section>
+
+  <section class="card off" id="kbCard">
+    <div class="sec-head"><span class="num">3</span><h2>Remap keys</h2></div>
+    <p class="hint">Click a key with a blue outline to choose what it does. The small label shows what the key sends now.
+      The settings are saved in the dongle, not the keyboard: they work on any computer and stay when you pair another keyboard.</p>
+    <div class="kbwrap"><div class="kb"><div class="inner" id="kb"></div></div></div>
+    <div class="legend">
+      <span>Fn + &larr; &rarr; &uarr; &darr; = Home, End, Page Up, Page Down</span>
+      <span>Fn + delete = Del</span>
+      <span>Fn + return = Insert</span>
+      <span>Fn + esc = switch top row</span>
+    </div>
+    <div class="actions">
+      <button class="btn" id="resetBtn">Reset keys to default</button>
+    </div>
+    <div class="msg" id="actionMsg"></div>
+    <div class="pop" id="pop" hidden></div>
+  </section>
+
+  <section class="card off" id="kbSec">
+    <div class="sec-head"><span class="num">4</span><h2>Wireless Keyboard</h2></div>
+    <p class="hint">Only for the older <b>Apple Wireless Keyboard</b>: the aluminium one that takes
+      <b>2 &times; AA batteries</b> (model A1314). Newer Magic Keyboards with a built-in battery are not supported.
+      The keyboard connects to the dongle over Bluetooth.</p>
+    <div class="status">
+      <span class="dot" id="kbDot"></span>
+      <span class="grow" id="kbText">Connect to the dongle first (section 1)</span>
+    </div>
+    <div class="tiles" id="kbTiles" hidden>
+      <div class="tile"><div class="k">Battery</div><div class="v" id="tBattery">&ndash;</div><div class="d" id="tBatteryD"></div></div>
+      <div class="tile"><div class="k">Keyboard</div><div class="v" id="tName">&ndash;</div><div class="d" id="tAddr"></div></div>
+      <div class="tile"><div class="k">Connected for</div><div class="v" id="tConn">&ndash;</div><div class="d" id="tConnD"></div></div>
+    </div>
+    <div class="actions">
+      <button class="btn" id="pairBtn">Pair new keyboard</button>
+      <button class="btn danger" id="unpairBtn">Unpair keyboard</button>
+    </div>
+    <div class="msg" id="kbMsg"></div>
   </section>
 
   <footer>
