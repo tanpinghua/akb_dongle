@@ -1,5 +1,9 @@
 # AKB Dongle: Apple Bluetooth keyboard → USB (Pico 2 W)
 
+**[Settings page](https://tanpinghua.github.io/akb_dongle/)** ·
+**[Download firmware](https://github.com/tanpinghua/akb_dongle/releases/latest)** ·
+[Install](#install-the-firmware) · [Pair the keyboard](#first-time-setup-pair-the-keyboard)
+
 Turns a Bluetooth Classic keyboard (built for the Apple Wireless Keyboard A1314)
 into a USB keyboard. The Pico 2 W pairs with the keyboard over Bluetooth and shows up
 on the PC as a normal USB keyboard + media keys + a debug serial console.
@@ -30,9 +34,17 @@ No tools needed; this works the same on Windows, macOS and Linux.
 **Updating** to a newer release works the same way. The keyboard pairing and your key
 settings are kept.
 
+## Settings page
+
+Open **https://tanpinghua.github.io/akb_dongle/** in **Chrome** or **Edge**, click
+**Connect to dongle** and choose **AKB Dongle**. The page runs in your browser and talks to the
+dongle over USB; the dongle stays a normal keyboard. The same page is also on the dongle's own
+USB drive (below), for use without internet.
+
 ## First-time setup: pair the keyboard
 
-Everything is done from the settings page, which is stored on the dongle itself:
+Use the [settings page](https://tanpinghua.github.io/akb_dongle/) online, or the copy stored on the
+dongle itself:
 
 1. The dongle's drive **AKB DONGLE** is shown automatically while no keyboard is paired.
    (Otherwise: press and hold the BOOTSEL button for about 3 s until the LED turns on, then

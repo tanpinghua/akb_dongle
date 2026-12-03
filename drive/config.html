@@ -141,6 +141,8 @@
   @keyframes triple { 0% { background: var(--on); } 4% { background: var(--off); } 10% { background: var(--on); }
                       14% { background: var(--off); } 20% { background: var(--on); } 24% { background: var(--off); } }
   @media (prefers-reduced-motion: reduce) { .ld[class*=" a-"] { animation-duration: 0s; } }
+  footer { color: var(--muted); font-size: 12px; text-align: center; margin-top: 8px; line-height: 1.7; }
+  footer a { color: var(--accent); }
   .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; color: var(--muted); font-size: 12px; margin-top: 12px; }
 </style>
 </head>
@@ -235,6 +237,14 @@
     </div>
     <details><summary>Dongle log</summary><pre id="log"></pre></details>
   </section>
+
+  <footer>
+    This page runs entirely in your browser and talks to the dongle over USB; nothing is sent anywhere.<br>
+    Online: <a href="https://tanpinghua.github.io/akb_dongle/">tanpinghua.github.io/akb_dongle</a> &middot;
+    <a href="https://github.com/tanpinghua/akb_dongle/releases/latest">Latest firmware</a> &middot;
+    <a href="https://github.com/tanpinghua/akb_dongle#readme">Help</a> &middot;
+    <a href="https://tanpinghua.github.io/akb_dongle/dongle_config.py" download>dongle_config.py</a>
+  </footer>
 </main>
 
 <script>

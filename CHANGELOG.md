@@ -21,6 +21,7 @@ What it does:
 - Remap fn, control, option and command (left and right separately) to Ctrl, Alt, Win or Fn
 - Top row as media keys or F1–F12 (Fn+Esc switches), Eject key as Eject or Delete
 - Fn shortcuts: Home/End/Page Up/Page Down, Delete, Insert
-- Settings page that runs in Chrome or Edge (no install), plus `dongle_config.py` for
-  Windows and Linux; both are on a USB drive the dongle shows when you hold BOOTSEL 2–8 s
+- Settings page that runs in Chrome or Edge (no install), online at
+  https://tanpinghua.github.io/akb_dongle/ and also on a USB drive the dongle shows when you
+  hold BOOTSEL 2–8 s; plus `dongle_config.py` for Windows and Linux
 - Status LED patterns (see the settings page or the README)

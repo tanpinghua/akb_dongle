@@ -1,0 +1,42 @@
+# Publishes the settings page (drive/config.html) to GitHub Pages:
+#   https://tanpinghua.github.io/akb_dongle/
+# One-time setup in the repo: Settings -> Pages -> Build and deployment -> Source: GitHub Actions.
+name: Settings page
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - drive/config.html
+      - scripts/dongle_config.py
+      - .github/workflows/pages.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Assemble site
+        run: |
+          mkdir site
+          cp drive/config.html site/index.html
+          cp scripts/dongle_config.py site/dongle_config.py
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4

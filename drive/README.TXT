@@ -9,6 +9,9 @@ CHANGE SETTINGS
            click "Connect to dongle" and choose "AKB Dongle", then click a
            key with a blue outline on the keyboard picture.
 
+  Same page online (no need to show this drive):
+           https://tanpinghua.github.io/akb_dongle/
+
   Or with Python 3:
            Windows:  py dongle_config.py
            Linux:    python3 dongle_config.py
