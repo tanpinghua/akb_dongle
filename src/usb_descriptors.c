@@ -47,53 +47,35 @@ const uint8_t *tud_hid_descriptor_report_cb(uint8_t instance) {
 
 // --- Configuration descriptor ----------------------------------------------
 
-// Normal mode: keyboard + media keys + console.
-// Drive mode: the same, plus a read-only USB drive (interface 4) with the config tools.
-// The first four interfaces are identical in both, so the PC keeps the same keyboard/COM port.
+// Keyboard + media keys + console (the settings page / dongle_config.py talk to it).
 enum {
     ITF_NUM_KEYBOARD,
     ITF_NUM_CONSUMER,
     ITF_NUM_CDC,
     ITF_NUM_CDC_DATA,
-    ITF_NUM_MSC,
+    ITF_COUNT,
 };
-#define ITF_COUNT_NORMAL 4
-#define ITF_COUNT_DRIVE  5
 
 #define EPNUM_KEYBOARD   0x81
 #define EPNUM_CONSUMER   0x82
 #define EPNUM_CDC_NOTIF  0x83
 #define EPNUM_CDC_OUT    0x04
 #define EPNUM_CDC_IN     0x84
-#define EPNUM_MSC_OUT    0x05
-#define EPNUM_MSC_IN     0x85
 
-#define CONFIG_LEN_NORMAL (TUD_CONFIG_DESC_LEN + 2 * TUD_HID_DESC_LEN + TUD_CDC_DESC_LEN)
-#define CONFIG_LEN_DRIVE  (CONFIG_LEN_NORMAL + TUD_MSC_DESC_LEN)
+#define CONFIG_LEN (TUD_CONFIG_DESC_LEN + 2 * TUD_HID_DESC_LEN + TUD_CDC_DESC_LEN)
 
-#define COMMON_INTERFACES \
-    TUD_HID_DESCRIPTOR(ITF_NUM_KEYBOARD, 4, HID_ITF_PROTOCOL_KEYBOARD, \
-                       sizeof(desc_hid_keyboard), EPNUM_KEYBOARD, CFG_TUD_HID_EP_BUFSIZE, 1), \
-    TUD_HID_DESCRIPTOR(ITF_NUM_CONSUMER, 5, HID_ITF_PROTOCOL_NONE, \
-                       sizeof(desc_hid_consumer), EPNUM_CONSUMER, CFG_TUD_HID_EP_BUFSIZE, 5), \
-    TUD_CDC_DESCRIPTOR(ITF_NUM_CDC, 6, EPNUM_CDC_NOTIF, 8, EPNUM_CDC_OUT, EPNUM_CDC_IN, 64)
-
-static const uint8_t desc_config_normal[] = {
-    TUD_CONFIG_DESCRIPTOR(1, ITF_COUNT_NORMAL, 0, CONFIG_LEN_NORMAL,
-                          TUSB_DESC_CONFIG_ATT_REMOTE_WAKEUP, 100),
-    COMMON_INTERFACES,
-};
-
-static const uint8_t desc_config_drive[] = {
-    TUD_CONFIG_DESCRIPTOR(1, ITF_COUNT_DRIVE, 0, CONFIG_LEN_DRIVE,
-                          TUSB_DESC_CONFIG_ATT_REMOTE_WAKEUP, 100),
-    COMMON_INTERFACES,
-    TUD_MSC_DESCRIPTOR(ITF_NUM_MSC, 7, EPNUM_MSC_OUT, EPNUM_MSC_IN, 64),
+static const uint8_t desc_config[] = {
+    TUD_CONFIG_DESCRIPTOR(1, ITF_COUNT, 0, CONFIG_LEN, TUSB_DESC_CONFIG_ATT_REMOTE_WAKEUP, 100),
+    TUD_HID_DESCRIPTOR(ITF_NUM_KEYBOARD, 4, HID_ITF_PROTOCOL_KEYBOARD,
+                       sizeof(desc_hid_keyboard), EPNUM_KEYBOARD, CFG_TUD_HID_EP_BUFSIZE, 1),
+    TUD_HID_DESCRIPTOR(ITF_NUM_CONSUMER, 5, HID_ITF_PROTOCOL_NONE,
+                       sizeof(desc_hid_consumer), EPNUM_CONSUMER, CFG_TUD_HID_EP_BUFSIZE, 5),
+    TUD_CDC_DESCRIPTOR(ITF_NUM_CDC, 6, EPNUM_CDC_NOTIF, 8, EPNUM_CDC_OUT, EPNUM_CDC_IN, 64),
 };
 
 const uint8_t *tud_descriptor_configuration_cb(uint8_t index) {
     (void)index;
-    return usb_descriptor_drive_mode() ? desc_config_drive : desc_config_normal;
+    return desc_config;
 }
 
 // --- Strings ----------------------------------------------------------------
@@ -106,7 +88,6 @@ static const char *const string_desc[] = {
     "Keyboard",              // 4
     "Media Keys",            // 5
     "AKB Dongle Console",    // 6
-    "AKB Dongle Files",      // 7
 };
 
 static uint16_t desc_str[33];

@@ -6,15 +6,14 @@
 //   on           keyboard connected (goes off for a moment on each key press)
 //   slow blink   connecting to the paired keyboard
 //   short blip   waiting for the paired keyboard (press a key on it to wake it)
-//   double blip  USB drive with the config tools is shown
 //   triple blip  a settings tool (web page / dongle_config.py) has the console open
-// Priority: button > pairing > settings tool > USB drive > keyboard status.
+// Priority: button > pairing > settings tool > keyboard status.
 //
 // BOOTSEL button (action happens on release; the LED shows what you'll get):
 //   hold >= 8 s (LED fast blink)  unpair the keyboard; the dongle then looks for a new one
 //
-// No keyboard paired: the dongle searches for one, and at power-up it also shows its USB drive
-// with the settings page (for first-time setup). The settings page is also online.
+// No keyboard paired: the dongle searches for one (pairing mode, no time limit).
+// Settings page: https://tanpinghua.github.io/akb_dongle/ (talks to the USB console).
 //
 // USB serial console (any baud except 1200): line commands, see console.h.
 // Settings are changed with scripts/dongle_config.py (Windows + Linux).
@@ -94,7 +93,7 @@ static void led_task(void) {
     uint32_t t = to_ms_since_boot(get_absolute_time());
     bool want;
 
-    // Pairing patterns win over the settings-tool and USB-drive patterns
+    // Pairing patterns win over the settings-tool pattern
     bt_kb_status_t st = bt_keyboard_status();
     bool pairing_now = st == BT_KB_PAIRING || st == BT_KB_WAIT_PIN;
 
@@ -111,9 +110,6 @@ static void led_task(void) {
     } else if (!pairing_now && usb_console_open()) {
         uint32_t p = t % 2000;                      // triple blip: settings tool connected
         want = p < 600 && (p % 200) < 80;
-    } else if (!pairing_now && usb_drive_mode()) {
-        uint32_t p = t % 2000;                      // double blip: drive is shown
-        want = p < 100 || (p >= 250 && p < 350);
     } else {
         switch (bt_keyboard_status()) {
             case BT_KB_CONNECTED:  want = (int32_t)(t - blink_until) >= 0; break;  // off briefly per key press
@@ -153,16 +149,12 @@ int main(void) {
     if (cyw43_arch_init()) {
         printf("CYW43 init failed\n");
         // Still offer USB so the console / 1200-baud reset work
-        usb_hid_init(false);
+        usb_hid_init();
         while (true) usb_hid_task();
     }
 
-    // No keyboard paired yet (e.g. just flashed): start with the USB drive shown, so the
-    // settings page for pairing is right there. Not done once a keyboard is paired.
-    bool paired = bt_keyboard_has_pairing();
-    usb_hid_init(!paired);
+    usb_hid_init();
     printf("\nAKB Dongle starting\n");
-    if (!paired) printf("No keyboard paired: showing the USB drive with the settings page\n");
 
     keymap_init();       // reads Fn mode from flash (TLV is set up by cyw43_arch_init)
     bt_keyboard_init();

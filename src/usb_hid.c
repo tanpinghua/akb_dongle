@@ -212,59 +212,15 @@ bool usb_console_open(void) {
     return tud_cdc_connected();
 }
 
-// --- drive mode ---------------------------------------------------------------------
-
-static bool drive_mode;       // what the USB descriptors currently describe
-static bool drive_target;     // requested mode
-static enum { SW_IDLE, SW_WAIT_DISCONNECT, SW_WAIT_RECONNECT } sw_state;
-static absolute_time_t sw_time;
-
-bool usb_drive_mode(void) {
-    return sw_state != SW_IDLE ? drive_target : drive_mode;
-}
-
-bool usb_descriptor_drive_mode(void) {
-    return drive_mode;
-}
-
-void usb_set_drive_mode(bool on) {
-    if (on == usb_drive_mode()) return;
-    printf("%s USB drive\n", on ? "Showing" : "Hiding");
-    drive_target = on;
-    if (sw_state == SW_IDLE) {
-        // Give pending console output 100 ms to reach the PC before detaching
-        sw_state = SW_WAIT_DISCONNECT;
-        sw_time = make_timeout_time_ms(100);
-    }
-}
-
-static void drive_mode_task(void) {
-    if (sw_state == SW_WAIT_DISCONNECT && time_reached(sw_time)) {
-        // Detach; reattach with the other descriptor set after a pause so the
-        // host notices and enumerates again.
-        tud_disconnect();
-        sw_state = SW_WAIT_RECONNECT;
-        sw_time = make_timeout_time_ms(500);
-    } else if (sw_state == SW_WAIT_RECONNECT && time_reached(sw_time)) {
-        drive_mode = drive_target;
-        sw_state = SW_IDLE;
-        usb_msc_reset();
-        tud_connect();
-    }
-}
-
 // --- public -------------------------------------------------------------------------
 
-void usb_hid_init(bool show_drive) {
-    drive_mode = drive_target = show_drive;   // decided before the PC first sees us
+void usb_hid_init(void) {
     tusb_init();
     stdio_set_driver_enabled(&cdc_stdio_driver, true);
 }
 
 void usb_hid_task(void) {
-    drive_mode_task();
     tud_task();
     hid_task();
     console_task();
-    usb_msc_task();
 }

@@ -303,8 +303,8 @@ class Dongle:
             sta["name"] = name
         cfg = _parse_kv(lines[-1])
         if "fn" not in cfg:
-            raise ValueError("the dongle's firmware is older than this script; "
-                             "use the dongle_config.py from the dongle's own USB drive")
+            raise ValueError("the dongle's firmware is older than this script; install the latest "
+                             "firmware from https://github.com/tanpinghua/akb_dongle/releases/latest")
         return sta, cfg
 
     def pair(self):

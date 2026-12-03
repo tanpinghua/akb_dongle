@@ -8,9 +8,8 @@
 //   set <name> <value>      -> OK + CFG line, or ERR <reason>
 //   reset                   -> OK + CFG line (all settings back to default)
 //   status                  -> human-readable lines, "STA state=... keyboard=... battery=... connected=...
-//                              caps=... drive=... uptime=... reset=... fw=...", "KBN <keyboard name>"
+//                              caps=... uptime=... reset=... fw=...", "KBN <keyboard name>"
 //                              (if known) and the CFG line
-//   drive [on|off]          -> OK, then the dongle re-enumerates with/without its USB drive
 //   pair | unpair | raw | boot | help
 //
 // One-letter shortcuts: s=status p=pair f=unpair r=raw b=boot h=help

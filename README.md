@@ -29,7 +29,7 @@ No tools needed; this works the same on Windows, macOS and Linux.
    cable, then release the button.
 3. A drive called **RP2350** appears. Copy the `.uf2` file onto it.
 4. The drive disappears and the Pico restarts as the AKB Dongle. As no keyboard is paired
-   yet, it shows its own drive **AKB DONGLE** with the settings page; continue below.
+   yet, it starts looking for one (LED blinks fast); continue below.
 
 **Updating** to a newer release works the same way. The keyboard pairing and your key
 settings are kept.
@@ -38,18 +38,13 @@ settings are kept.
 
 Open **https://tanpinghua.github.io/akb_dongle/** in **Chrome** or **Edge**, click
 **Connect to dongle** and choose **AKB Dongle**. The page runs in your browser and talks to the
-dongle over USB; the dongle stays a normal keyboard. The same page is also on the dongle's own
-USB drive (below), for use without internet.
+dongle over USB; the dongle stays a normal keyboard, and nothing is sent to the internet.
+(Without internet, save the page once with Ctrl+S, or use `dongle_config.py`.)
 
 ## First-time setup: pair the keyboard
 
-Use the [settings page](https://tanpinghua.github.io/akb_dongle/) online, or the copy stored on the
-dongle itself:
-
-1. A dongle without a paired keyboard shows its drive **AKB DONGLE** when it starts, and is
-   already looking for a keyboard (LED blinks fast).
-2. Open **AKB Dongle Settings.html** from that drive, or the
-   [online page](https://tanpinghua.github.io/akb_dongle/), in **Google Chrome** or
+1. A dongle without a paired keyboard is already looking for one (LED blinks fast).
+2. Open the [settings page](https://tanpinghua.github.io/akb_dongle/) in **Google Chrome** or
    **Microsoft Edge** (other browsers can't talk to USB devices).
 3. In section **1 Dongle**, click **Connect to dongle** and choose **AKB Dongle** in the list.
 4. Section **2 Wireless Keyboard** says "Pairing – searching for a keyboard in pairing mode".
@@ -59,7 +54,6 @@ dongle itself:
    Enter on the Apple keyboard.
 7. Section 2 now shows **Connected**, with the keyboard's name and battery level. You can change
    what the special keys do in section **3 Remap keys**.
-8. Eject the AKB DONGLE drive when you're done.
 
 From then on the keyboard reconnects by itself: just press a key to wake it.
 On Linux, Chrome can only open the dongle if your user is in the `dialout` group
@@ -71,8 +65,7 @@ On Linux, Chrome can only open the dongle if your user is in the `dialout` group
 |---|---|
 | `src/` | firmware (C, Pico SDK + BTstack + TinyUSB) |
 | `scripts/dongle_config.py` | settings tool (Windows + Linux) |
-| `drive/` | `config.html` (web settings page) and `README.TXT` for the dongle's USB drive |
-| `scripts/make_disk_image.py` | packs the drive files into a FAT12 image at build time |
+| `web/` | settings page (`index.html`, published to GitHub Pages) |
 | `scripts/flash.py` | flash without pressing BOOTSEL (Linux) |
 | `scripts/console.py` | debug console (Linux) |
 | `tests/` | host unit tests for the key mapping (`tests/run.sh`) |
@@ -118,7 +111,6 @@ with another computer, unplug the dongle first, or it may connect to the keyboar
 | on, short off-blink every second | keyboard wants the PIN: type **0000** + Enter on it now |
 | short blip every 3 s | waiting for the paired keyboard |
 | on, blinks off briefly on each key press | connected |
-| two quick flashes every 2 s | the USB drive is shown |
 | three quick flashes every 2 s | a settings tool (web page, `dongle_config.py`) is connected |
 
 ## Button (BOOTSEL)
@@ -130,27 +122,11 @@ The action happens when you release the button; the LED shows what you will get.
 | under 8 s | off | nothing |
 | 8 s or more | fast blink | unpair the keyboard; the dongle then looks for a new one |
 
-## USB drive with the settings tools
-
-When the dongle starts without a paired keyboard (e.g. freshly flashed), it shows a read-only
-drive **AKB DONGLE** with the settings tools, so it's ready for pairing without internet. Once a
-keyboard is paired, use the [online settings page](https://tanpinghua.github.io/akb_dongle/)
-(or the console command `drive on`).
-
-- `AKB Dongle Settings.html` — open in **Chrome or Edge**, click "Connect to dongle", pick "AKB Dongle".
-  Shows the keyboard's battery, name and connection, and a picture of the keyboard: click a
-  special key (fn, control, option, command, Eject, F-row) to choose what it sends.
-  Nothing to install; uses Web Serial.
-- `dongle_config.py` — the same settings from the command line (Python 3).
-- `README.TXT` — short instructions.
-
-Eject the drive to hide it. The files are built into the
-firmware from `drive/` and `scripts/dongle_config.py`, so they always match the firmware.
-
 ## Settings tool (Windows + Linux)
 
 `scripts/dongle_config.py` is a single-file Python 3 script (standard library only), so it can
-be copied to any PC the dongle is plugged into. Settings are stored in the dongle's flash and
+be copied to any PC the dongle is plugged into (download:
+[dongle_config.py](https://tanpinghua.github.io/akb_dongle/dongle_config.py)). Settings are stored in the dongle's flash and
 work without the script running.
 
 ```sh
@@ -199,7 +175,7 @@ development builds (`swap_fn_ctrl`, `swap_alt_cmd`) are converted automatically.
 ## Console (debugging)
 
 `python3 scripts/console.py` (Linux) shows the live log; type a command + Enter:
-`status`, `get`, `set NAME VALUE`, `reset`, `pair`, `unpair`, `drive [on|off]`,
+`status`, `get`, `set NAME VALUE`, `reset`, `pair`, `unpair`,
 `raw` (hexdump every report), `boot` (reboot to bootloader), `help`.
 
 ## License

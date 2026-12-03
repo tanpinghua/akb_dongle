@@ -29,7 +29,6 @@ static void print_help(void) {
            "  reset                  settings back to defaults\n"
            "  pair                   pair a new keyboard (old one kept until a new one connects)\n"
            "  unpair                 forget the keyboard, then look for a new one\n"
-           "  drive [on|off]         show/hide the USB drive with the config tools\n"
            "  raw                    toggle raw report log\n"
            "  boot                   reboot into the UF2 bootloader\n");
 }
@@ -45,9 +44,9 @@ static void print_status(void) {
 
     bt_keyboard_print_status();
     printf("Firmware %s, uptime %lus, last reset: %s\n", FW_VERSION, (unsigned long)uptime, reset_reason);
-    printf("STA state=%s keyboard=%s battery=%d connected=%d caps=%d drive=%d uptime=%lu reset=%s fw=%s\n",
+    printf("STA state=%s keyboard=%s battery=%d connected=%d caps=%d uptime=%lu reset=%s fw=%s\n",
            names[st], have ? addr : "none", battery, bt_keyboard_connected_seconds(),
-           (usb_hid_leds() & 0x02) != 0, usb_drive_mode(), (unsigned long)uptime, reset_reason, FW_VERSION);
+           (usb_hid_leds() & 0x02) != 0, (unsigned long)uptime, reset_reason, FW_VERSION);
     if (name[0]) printf("KBN %s\n", name);   // keyboard name, may contain spaces
     keymap_print_config();
 }
@@ -87,10 +86,6 @@ static void execute(char *cmd) {
     } else if (!strcasecmp(c, "unpair") || !strcasecmp(c, "forget") || !strcasecmp(c, "f")) {
         bt_keyboard_unpair();
         printf("OK\n");
-    } else if (!strcasecmp(c, "drive")) {
-        bool on = argc < 2 ? !usb_drive_mode() : (!strcasecmp(argv[1], "on") || !strcmp(argv[1], "1"));
-        printf("OK\n");
-        usb_set_drive_mode(on);
     } else if (!strcasecmp(c, "raw") || !strcasecmp(c, "r")) {
         bt_keyboard_toggle_raw_log();
     } else if (!strcasecmp(c, "boot") || !strcasecmp(c, "b")) {

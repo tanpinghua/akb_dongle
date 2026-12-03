@@ -129,7 +129,6 @@
   .a-slow     { animation: blink 1s infinite step-end; }
   .a-pin      { animation: pin 1s infinite step-end; }
   .a-idle     { animation: idle 3s infinite step-end; }
-  .a-double   { animation: double 2s infinite step-end; }
   .a-triple   { animation: triple 2s infinite step-end; }
   .a-hold8    { animation: blink .2s infinite step-end; }
   @keyframes blink  { 0% { background: var(--on); } 50% { background: var(--off); } }
@@ -137,7 +136,6 @@
                       55% { background: var(--off); } 61% { background: var(--on); } }
   @keyframes pin    { 0% { background: var(--on); } 90% { background: var(--off); } }
   @keyframes idle   { 0% { background: var(--on); } 3% { background: var(--off); } }
-  @keyframes double { 0% { background: var(--on); } 5% { background: var(--off); } 12.5% { background: var(--on); } 17.5% { background: var(--off); } }
   @keyframes triple { 0% { background: var(--on); } 4% { background: var(--off); } 10% { background: var(--on); }
                       14% { background: var(--off); } 20% { background: var(--on); } 24% { background: var(--off); } }
   @media (prefers-reduced-motion: reduce) { .ld[class*=" a-"] { animation-duration: 0s; } }
@@ -169,7 +167,6 @@
     <div class="tiles" id="dongleTiles" hidden>
       <div class="tile"><div class="k">Firmware</div><div class="v" id="tFw">&ndash;</div><div class="d">AKB Dongle</div></div>
       <div class="tile"><div class="k">Running for</div><div class="v" id="tUp">&ndash;</div><div class="d" id="tReset"></div></div>
-      <div class="tile"><div class="k">USB drive</div><div class="v" id="tDrive">&ndash;</div><div class="d">Shown at start-up while no keyboard is paired</div></div>
     </div>
   </section>
 
@@ -222,7 +219,6 @@
         <tr data-led="wait_pin"><td><span class="ld a-pin"></span></td><td>on, short off-blink each second</td><td>Type <b>0000</b> then <b>Enter</b> on the keyboard</td></tr>
         <tr data-led="connecting"><td><span class="ld a-slow"></span></td><td>slow blink</td><td>Connecting to the paired keyboard</td></tr>
         <tr data-led="idle"><td><span class="ld a-idle"></span></td><td>short flash every 3 s</td><td>Keyboard asleep: press a key on it</td></tr>
-        <tr data-led="drive"><td><span class="ld a-double"></span></td><td>two quick flashes every 2 s</td><td>USB drive with the settings tools is shown</td></tr>
         <tr data-led="settings"><td><span class="ld a-triple"></span></td><td>three quick flashes every 2 s</td><td>A settings tool is connected (like this page)</td></tr>
         <tr data-led="off"><td><span class="ld"></span></td><td>off</td><td>Starting up</td></tr>
       </table>
@@ -231,8 +227,7 @@
         <tr><td><span class="ld"></span></td><td>under 8 s: LED off</td><td>nothing</td></tr>
         <tr><td><span class="ld a-hold8"></span></td><td>8 s or more: fast blink</td><td>Unpair the keyboard; the dongle then looks for a new one</td></tr>
         <tr><td colspan="3" class="p">The button patterns come first, then pairing, then a connected settings tool,
-          then the USB drive, then the keyboard status. The USB drive (with this page) is shown when the dongle
-          starts while no keyboard is paired; eject it to hide it.</td></tr>
+          then the keyboard status.</td></tr>
       </table>
     </div>
     <details><summary>Dongle log</summary><pre id="log"></pre></details>
@@ -240,7 +235,6 @@
 
   <footer>
     This page runs entirely in your browser and talks to the dongle over USB; nothing is sent anywhere.<br>
-    Online: <a href="https://tanpinghua.github.io/akb_dongle/">tanpinghua.github.io/akb_dongle</a> &middot;
     <a href="https://github.com/tanpinghua/akb_dongle/releases/latest">Latest firmware</a> &middot;
     <a href="https://github.com/tanpinghua/akb_dongle#readme">Help</a> &middot;
     <a href="https://tanpinghua.github.io/akb_dongle/dongle_config.py" download>dongle_config.py</a>
@@ -503,7 +497,8 @@ const kv = (line) => Object.fromEntries(line.split(/\s+/).slice(1).filter(t => t
 
 function showConfig(c) {
   if (!("fn" in c)) {
-    setMsg("msg", "The dongle's firmware is older than this page. Use the page from the dongle's own USB drive.", true);
+    setMsg("msg", "The dongle's firmware is older than this page. Install the " +
+      '<a href="https://github.com/tanpinghua/akb_dongle/releases/latest">latest firmware</a>.', true);
     return;
   }
   cfg = c;
@@ -529,7 +524,6 @@ function showStatus(sta, name) {
   $("tFw").textContent = sta.fw || "?";
   $("tUp").textContent = sta.uptime ? duration(sta.uptime) : "\u2013";
   $("tReset").textContent = sta.reset ? "Last start: " + sta.reset.replace(/-/g, " ") : "";
-  $("tDrive").textContent = sta.drive === "1" ? "Shown" : "Hidden";
 
   // 2. Wireless keyboard
   paired = !!sta.keyboard && sta.keyboard !== "none";

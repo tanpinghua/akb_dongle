@@ -20,32 +20,13 @@ set(CMAKE_C_STANDARD 11)
 
 pico_sdk_init()
 
-# Files shown on the dongle's USB drive (hold BOOTSEL 2-8 s), packed into a FAT12 image
-find_package(Python3 REQUIRED COMPONENTS Interpreter)
-set(DISK_IMAGE_C ${CMAKE_CURRENT_BINARY_DIR}/disk_image.c)
-add_custom_command(
-    OUTPUT ${DISK_IMAGE_C}
-    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_LIST_DIR}/scripts/make_disk_image.py ${DISK_IMAGE_C}
-            "${CMAKE_CURRENT_LIST_DIR}/drive/config.html=AKB Dongle Settings.html"
-            "${CMAKE_CURRENT_LIST_DIR}/scripts/dongle_config.py=dongle_config.py"
-            "${CMAKE_CURRENT_LIST_DIR}/drive/README.TXT=README.TXT"
-    DEPENDS ${CMAKE_CURRENT_LIST_DIR}/scripts/make_disk_image.py
-            ${CMAKE_CURRENT_LIST_DIR}/drive/config.html
-            ${CMAKE_CURRENT_LIST_DIR}/scripts/dongle_config.py
-            ${CMAKE_CURRENT_LIST_DIR}/drive/README.TXT
-    COMMENT "Building USB drive image"
-    VERBATIM
-)
-
 add_executable(akb_dongle
     src/main.c
     src/bt_keyboard.c
     src/console.c
     src/keymap.c
     src/usb_hid.c
-    src/usb_msc.c
     src/usb_descriptors.c
-    ${DISK_IMAGE_C}
 )
 
 target_include_directories(akb_dongle PRIVATE ${CMAKE_CURRENT_LIST_DIR}/src)
