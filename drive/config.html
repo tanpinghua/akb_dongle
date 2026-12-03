@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AKB Dongle Settings</title>
+<style>
+  :root {
+    --bg: #f5f5f7; --card: #fff; --text: #1d1d1f; --muted: #6e6e73; --line: #e3e3e8;
+    --accent: #0a66d8; --accent-text: #fff; --accent-soft: #e5effc; --ok: #1f8f3a; --warn: #b25e00; --err: #c62828;
+    --key: #f9f9fb; --key-edge: #c9c9cf; --key-text: #3a3a3f; --case: #d9d9de;
+    --u: min(52px, calc((min(860px, 100vw) - 86px) / 14.5));
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161618; --card: #232326; --text: #f2f2f4; --muted: #a1a1a8; --line: #38383d;
+      --accent: #4c9bff; --accent-text: #0b0b0d; --accent-soft: #1d3150; --ok: #5cc97a; --warn: #f0a640; --err: #ff6b6b;
+      --key: #3a3a3f; --key-edge: #1a1a1c; --key-text: #d8d8dc; --case: #2c2c30;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main { max-width: 860px; margin: 0 auto; padding: 32px 20px 48px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 16px; margin: 0 0 2px; }
+  .sub { color: var(--muted); margin: 0 0 24px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; margin-bottom: 16px; position: relative; }
+  .btn { border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 8px; padding: 8px 14px; font: inherit; cursor: pointer; }
+  .btn.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .btn.danger { color: var(--err); }
+  .sec-head { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+  .sec-head h2 { margin: 0; font-size: 17px; }
+  .num { width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: var(--accent-text);
+         font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .card.off .num { background: var(--muted); }
+  .card .actions { margin-top: 16px; }
+  .status { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); flex-shrink: 0; }
+  .dot.ok { background: var(--ok); } .dot.warn { background: var(--warn); } .dot.err { background: var(--err); }
+  .grow { flex: 1; }
+  .msg { color: var(--muted); font-size: 13px; margin-top: 10px; }
+  .msg:empty { display: none; }
+  .msg.err { color: var(--err); }
+  .hint { color: var(--muted); font-size: 13px; margin: 0 0 14px; }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+  details { margin-top: 12px; color: var(--muted); font-size: 13px; }
+  pre { white-space: pre-wrap; max-height: 220px; overflow: auto; background: var(--bg); padding: 10px; border-radius: 8px; font-size: 12px; }
+
+  /* status tiles */
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 14px; }
+  .tile { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; min-width: 0; }
+  .tile .k { color: var(--muted); font-size: 12px; }
+  .tile .v { font-size: 17px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tile .d { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .meter { display: inline-block; width: 34px; height: 14px; border: 2px solid currentColor; border-radius: 3px; position: relative; vertical-align: -1px; margin-left: 6px; opacity: .8; }
+  .meter::after { content: ""; position: absolute; right: -5px; top: 3px; width: 3px; height: 4px; background: currentColor; border-radius: 0 1px 1px 0; }
+  .meter i { position: absolute; left: 1px; top: 1px; bottom: 1px; background: var(--ok); border-radius: 1px; }
+  .meter.low i { background: var(--warn); } .meter.crit i { background: var(--err); }
+
+  /* keyboard drawing */
+  .kbwrap { display: flex; justify-content: center; }
+  .kb { position: relative; width: calc(var(--u) * 14.5 + 16px); height: calc(var(--u) * 5.6 + 16px);
+        background: var(--case); border-radius: 12px; padding: 8px; }
+  .kb .inner { position: relative; width: 100%; height: 100%; }
+  .key { position: absolute; margin: 0; padding: 0; border: 0; font: inherit; color: var(--key-text);
+         background: transparent; text-align: left; }
+  .key > .cap { position: absolute; inset: calc(var(--u) * .045); background: var(--key); border-radius: calc(var(--u) * .1);
+         box-shadow: 0 1px 0 var(--key-edge), 0 0 0 1px rgba(0,0,0,.05);
+         display: flex; flex-direction: column; justify-content: center; align-items: center; overflow: hidden;
+         font-size: calc(var(--u) * .3); line-height: 1.1; padding: 0 calc(var(--u) * .08); }
+  .cap .small { font-size: calc(var(--u) * .2); color: var(--muted); }
+  .cap .word { font-size: calc(var(--u) * .19); }
+  .cap.bl { align-items: flex-start; justify-content: flex-end; padding-bottom: calc(var(--u) * .08); }
+  .cap.br { align-items: flex-end; justify-content: flex-end; padding-bottom: calc(var(--u) * .08); }
+  .cap .sym { font-size: calc(var(--u) * .24); }
+  .cap.fk { font-size: calc(var(--u) * .2); }
+  .cap.fk .main { font-size: calc(var(--u) * .2); font-weight: 600; }
+  .cap.fk .small { font-size: calc(var(--u) * .16); }
+  .cap .out { position: absolute; top: calc(var(--u) * .07); right: calc(var(--u) * .07);
+         font-size: calc(var(--u) * .19); font-weight: 600; padding: 0 calc(var(--u) * .07); border-radius: 4px;
+         background: var(--line); color: var(--text); }
+  .key.changed .out { background: var(--accent); color: var(--accent-text); }
+  .key.click { cursor: pointer; }
+  .key.click > .cap { box-shadow: 0 1px 0 var(--key-edge), 0 0 0 2px var(--accent); }
+  .key.click:hover > .cap, .key.sel > .cap { background: var(--accent-soft); }
+  .key.click:disabled { cursor: default; }
+  .key.click:disabled > .cap { box-shadow: 0 1px 0 var(--key-edge), 0 0 0 1px rgba(0,0,0,.05); }
+  .key.click:disabled:hover > .cap { background: var(--key); }
+  .key.click:focus-visible { outline: none; }
+  .key.click:focus-visible > .cap { box-shadow: 0 0 0 3px var(--accent); }
+  .led { position: absolute; top: calc(var(--u) * .1); left: calc(var(--u) * .12); width: calc(var(--u) * .1); height: calc(var(--u) * .1);
+         border-radius: 50%; background: var(--key-edge); }
+  .led.on { background: #3bd16f; box-shadow: 0 0 6px #3bd16f; }
+
+  /* choice popover */
+  .pop { position: absolute; z-index: 5; width: 290px; background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+         box-shadow: 0 10px 30px rgba(0,0,0,.18); padding: 12px; }
+  .pop h3 { font-size: 14px; margin: 0 0 8px; }
+  .pop button { display: flex; width: 100%; gap: 10px; align-items: baseline; text-align: left; border: 1px solid transparent; background: transparent;
+         color: var(--text); padding: 7px 9px; border-radius: 8px; font: inherit; cursor: pointer; }
+  .pop button:hover { background: var(--bg); }
+  .pop button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .pop button.on { border-color: var(--accent); background: var(--accent-soft); }
+  .pop button b { min-width: 64px; }
+  .pop button span { color: var(--muted); font-size: 12px; }
+  .pop .def { color: var(--muted); font-size: 11px; font-weight: normal; }
+  /* LED tables with animated pattern dots */
+  .ledgrid { display: grid; gap: 18px; }
+  table.leds { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.leds th { text-align: left; color: var(--muted); font-weight: 600; font-size: 12px; padding: 6px 8px 6px 0; border-bottom: 1px solid var(--line); }
+  table.leds td { padding: 7px 8px 7px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  table.leds tr:last-child td { border-bottom: 0; }
+  table.leds td:first-child { white-space: nowrap; width: 1%; }
+  table.leds td:nth-child(2) { width: 42%; }
+  table.leds td.p { white-space: normal; padding-top: 10px; }
+  table.leds .p { color: var(--muted); font-size: 12px; }
+  table.leds tr.now td { background: var(--accent-soft); }
+  table.leds tr.now td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+  .ld { --on: #3bd16f; --off: var(--line); display: inline-block; width: 12px; height: 12px; border-radius: 50%;
+        background: var(--off); margin: 0 8px 0 6px; vertical-align: -1px; }
+  .ld.on { background: var(--on); box-shadow: 0 0 5px var(--on); }
+  .ld[class*=" a-"] { animation-iteration-count: infinite; animation-timing-function: step-end; }
+  .a-typing   { animation: typing 1.4s infinite step-end; }
+  .a-fast     { animation: blink .3s infinite step-end; }
+  .a-slow     { animation: blink 1s infinite step-end; }
+  .a-pin      { animation: pin 1s infinite step-end; }
+  .a-idle     { animation: idle 3s infinite step-end; }
+  .a-double   { animation: double 2s infinite step-end; }
+  .a-triple   { animation: triple 2s infinite step-end; }
+  .a-hold8    { animation: blink .2s infinite step-end; }
+  @keyframes blink  { 0% { background: var(--on); } 50% { background: var(--off); } }
+  @keyframes typing { 0% { background: var(--on); } 30% { background: var(--off); } 36% { background: var(--on); }
+                      55% { background: var(--off); } 61% { background: var(--on); } }
+  @keyframes pin    { 0% { background: var(--on); } 90% { background: var(--off); } }
+  @keyframes idle   { 0% { background: var(--on); } 3% { background: var(--off); } }
+  @keyframes double { 0% { background: var(--on); } 5% { background: var(--off); } 12.5% { background: var(--on); } 17.5% { background: var(--off); } }
+  @keyframes triple { 0% { background: var(--on); } 4% { background: var(--off); } 10% { background: var(--on); }
+                      14% { background: var(--off); } 20% { background: var(--on); } 24% { background: var(--off); } }
+  @media (prefers-reduced-motion: reduce) { .ld[class*=" a-"] { animation-duration: 0s; } }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; color: var(--muted); font-size: 12px; margin-top: 12px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>AKB Dongle Settings</h1>
+  <p class="sub">Everything here is saved in the dongle and works on any computer.</p>
+
+  <div class="card" id="unsupported" hidden>
+    <strong>This browser can't talk to the dongle.</strong>
+    <p class="msg">Open this file in <b>Google Chrome</b> or <b>Microsoft Edge</b> (Firefox and Safari don't support USB serial ports).</p>
+  </div>
+
+  <section class="card" id="dongleSec">
+    <div class="sec-head"><span class="num">1</span><h2>Dongle</h2></div>
+    <p class="hint">This page talks to the dongle plugged into this computer's USB port.
+      Connecting or disconnecting here does not affect the keyboard's Bluetooth connection.</p>
+    <div class="status">
+      <span class="dot" id="dongleDot"></span>
+      <span class="grow" id="dongleText">Not connected to the dongle</span>
+      <button class="btn primary" id="connectBtn">Connect to dongle</button>
+    </div>
+    <div class="msg" id="msg">Click <b>Connect to dongle</b> and choose <b>AKB Dongle</b> in the list.</div>
+    <div class="tiles" id="dongleTiles" hidden>
+      <div class="tile"><div class="k">Firmware</div><div class="v" id="tFw">&ndash;</div><div class="d">AKB Dongle</div></div>
+      <div class="tile"><div class="k">Running for</div><div class="v" id="tUp">&ndash;</div><div class="d" id="tReset"></div></div>
+      <div class="tile"><div class="k">USB drive</div><div class="v" id="tDrive">&ndash;</div><div class="d">Hold the button 2&ndash;8 s to show / hide</div></div>
+    </div>
+  </section>
+
+  <section class="card off" id="kbSec">
+    <div class="sec-head"><span class="num">2</span><h2>Wireless Keyboard</h2></div>
+    <p class="hint">Only for the older <b>Apple Wireless Keyboard</b>: the aluminium one that takes
+      <b>2 &times; AA batteries</b> (model A1314). Newer Magic Keyboards with a built-in battery are not supported.
+      The keyboard connects to the dongle over Bluetooth.</p>
+    <div class="status">
+      <span class="dot" id="kbDot"></span>
+      <span class="grow" id="kbText">Connect to the dongle first (section 1)</span>
+    </div>
+    <div class="tiles" id="kbTiles" hidden>
+      <div class="tile"><div class="k">Battery</div><div class="v" id="tBattery">&ndash;</div><div class="d" id="tBatteryD"></div></div>
+      <div class="tile"><div class="k">Keyboard</div><div class="v" id="tName">&ndash;</div><div class="d" id="tAddr"></div></div>
+      <div class="tile"><div class="k">Connected for</div><div class="v" id="tConn">&ndash;</div><div class="d" id="tConnD"></div></div>
+    </div>
+    <div class="actions">
+      <button class="btn" id="pairBtn">Pair new keyboard</button>
+      <button class="btn danger" id="unpairBtn">Unpair keyboard</button>
+    </div>
+    <div class="msg" id="kbMsg"></div>
+  </section>
+
+  <section class="card off" id="kbCard">
+    <div class="sec-head"><span class="num">3</span><h2>Remap keys</h2></div>
+    <p class="hint">Click a key with a blue outline to choose what it does. The small label shows what the key sends now.</p>
+    <div class="kbwrap"><div class="kb"><div class="inner" id="kb"></div></div></div>
+    <div class="legend">
+      <span>Fn + &larr; &rarr; &uarr; &darr; = Home, End, Page Up, Page Down</span>
+      <span>Fn + delete = Del</span>
+      <span>Fn + return = Insert</span>
+      <span>Fn + esc = switch top row</span>
+    </div>
+    <div class="actions">
+      <button class="btn" id="resetBtn">Reset keys to default</button>
+    </div>
+    <div class="msg" id="actionMsg"></div>
+    <div class="pop" id="pop" hidden></div>
+  </section>
+
+  <section class="card">
+    <div class="sec-head"><span class="num">4</span><h2>Dongle LED and button</h2></div>
+    <p class="hint">The light and the BOOTSEL button on the dongle (the Pico board). The highlighted row is what the LED shows right now.</p>
+    <div class="ledgrid">
+      <table class="leds">
+        <tr><th colspan="2">LED</th><th>Meaning</th></tr>
+        <tr data-led="connected"><td><span class="ld a-typing"></span></td><td>on, off for a moment on each key press</td><td>Keyboard connected</td></tr>
+        <tr data-led="pairing"><td><span class="ld a-fast"></span></td><td>fast blink</td><td>Pairing: searching for a keyboard</td></tr>
+        <tr data-led="wait_pin"><td><span class="ld a-pin"></span></td><td>on, short off-blink each second</td><td>Type <b>0000</b> then <b>Enter</b> on the keyboard</td></tr>
+        <tr data-led="connecting"><td><span class="ld a-slow"></span></td><td>slow blink</td><td>Connecting to the paired keyboard</td></tr>
+        <tr data-led="idle"><td><span class="ld a-idle"></span></td><td>short flash every 3 s</td><td>Keyboard asleep (press a key on it), or no keyboard paired</td></tr>
+        <tr data-led="drive"><td><span class="ld a-double"></span></td><td>two quick flashes every 2 s</td><td>USB drive with the settings tools is shown</td></tr>
+        <tr data-led="settings"><td><span class="ld a-triple"></span></td><td>three quick flashes every 2 s</td><td>A settings tool is connected (like this page)</td></tr>
+        <tr data-led="off"><td><span class="ld"></span></td><td>off</td><td>Starting up</td></tr>
+      </table>
+      <table class="leds">
+        <tr><th colspan="2">Hold the BOOTSEL button</th><th>On release</th></tr>
+        <tr><td><span class="ld"></span></td><td>under 2 s: LED off</td><td>nothing</td></tr>
+        <tr><td><span class="ld on"></span></td><td>2&ndash;8 s: LED on</td><td>Show or hide the USB drive</td></tr>
+        <tr><td><span class="ld a-hold8"></span></td><td>8 s or more: fast blink</td><td>Pair a new keyboard</td></tr>
+        <tr><td colspan="3" class="p">The button patterns come first, then pairing, then a connected settings tool,
+          then the USB drive, then the keyboard status. To hide the USB drive you can also eject it.</td></tr>
+      </table>
+    </div>
+    <details><summary>Dongle log</summary><pre id="log"></pre></details>
+  </section>
+</main>
+
+<script>
+"use strict";
+// Talks to the dongle's USB serial console (see src/console.h in the firmware).
+const USB_FILTER = { usbVendorId: 0x1209, usbProductId: 0x0001 };
+const STAMP = /^\[\s*\d+\.\d+\]\s?/;
+const KB_STATE = {
+  connected: ["Connected", "ok"], idle: ["Asleep \u2013 press a key on the keyboard to wake it", "warn"],
+  connecting: ["Connecting\u2026", "warn"], pairing: ["Pairing \u2013 searching for a keyboard in pairing mode", "warn"],
+  wait_pin: ["Type 0000 then Enter on the keyboard now", "warn"], off: ["Bluetooth starting\u2026", "warn"],
+};
+
+// --- settings model ------------------------------------------------------------------
+const MOD_CHOICES = [
+  ["ctrl", "Ctrl", "Control"],
+  ["alt", "Alt", "Alt (Option on a Mac)"],
+  ["win", "Win", "Windows key (Command on a Mac)"],
+  ["fn", "Fn", "Dongle Fn: shortcuts listed below the keyboard"],
+];
+const SETTINGS = {
+  fn:           { title: "fn key sends", choices: MOD_CHOICES, def: "fn" },
+  left_ctrl:    { title: "control key sends", choices: MOD_CHOICES, def: "ctrl" },
+  left_option:  { title: "Left option key sends", choices: MOD_CHOICES, def: "alt" },
+  left_cmd:     { title: "Left command key sends", choices: MOD_CHOICES, def: "win" },
+  right_cmd:    { title: "Right command key sends", choices: MOD_CHOICES, def: "win" },
+  right_option: { title: "Right option key sends", choices: MOD_CHOICES, def: "alt" },
+  top_row: { title: "Top row F1–F12", def: "media", choices: [
+    ["media", "Media keys", "Brightness, play/pause, volume. Hold Fn for F1–F12."],
+    ["fkeys", "F1–F12", "Plain F-keys. Hold Fn for brightness, play/pause, volume."]] },
+  eject: { title: "Eject key ⏏︎ sends", def: "eject", choices: [
+    ["eject", "Eject", "Media eject"],
+    ["delete", "Delete", "Forward delete, like the Del key on a PC"]] },
+};
+const OUT_LABEL = { ctrl: "Ctrl", alt: "Alt", win: "Win", fn: "Fn", eject: "Eject", delete: "Del" };
+let cfg = null;   // latest CFG from the dongle
+
+// --- keyboard layout (Apple A1314, US) ------------------------------------------------
+// x, y, w, h in key units. kind: undefined = letter, "two" = symbol over digit,
+// "wl"/"wr" = word bottom-left/right, "f" = function key, "mod" = special key
+const KEYS = [];
+(function buildLayout() {
+  const fw = 14.5 / 14;
+  const media = ["bri −", "bri +", "", "", "", "", "⏮︎", "⏯︎", "⏭︎", "mute", "vol −", "vol +"];
+  KEYS.push({ x: 0, y: 0, w: fw, h: .6, t: "esc", kind: "wl" });
+  for (let i = 0; i < 12; i++) KEYS.push({ x: fw * (i + 1), y: 0, w: fw, h: .6, t: "F" + (i + 1), media: media[i], kind: "f", set: "top_row" });
+  KEYS.push({ x: fw * 13, y: 0, w: fw, h: .6, t: "⏏︎", kind: "mod", set: "eject" });
+
+  const row = (y, list) => { let x = 0; for (const k of list) { const w = k.w || 1; KEYS.push({ h: 1, ...k, x, y, w }); x += w; } };
+  const two = (s) => s.split(" ").map(p => ({ t: p[1], s: p[0], kind: "two" }));
+  row(.6, [...two("~` !1 @2 #3 $4 %5 ^6 &7 *8 (9 )0 _- +="), { t: "delete", w: 1.5, kind: "wr" }]);
+  row(1.6, [{ t: "tab", w: 1.5, kind: "wl" }, ..."QWERTYUIOP".split("").map(t => ({ t })), ...two("{[ }] |\\")]);
+  row(2.6, [{ t: "caps lock", w: 1.75, kind: "wl", led: true }, ..."ASDFGHJKL".split("").map(t => ({ t })), ...two(":; \"'"), { t: "return", w: 1.75, kind: "wr" }]);
+  row(3.6, [{ t: "shift", w: 2.25, kind: "wl" }, ..."ZXCVBNM".split("").map(t => ({ t })), ...two("<, >. ?/"), { t: "shift", w: 2.25, kind: "wr" }]);
+  row(4.6, [
+    { t: "fn", kind: "mod", set: "fn" },
+    { t: "control", sym: "⌃", kind: "mod", set: "left_ctrl" },
+    { t: "option", sym: "⌥", kind: "mod", set: "left_option" },
+    { t: "command", sym: "⌘", w: 1.25, kind: "mod", set: "left_cmd" },
+    { t: "", w: 5 },
+    { t: "command", sym: "⌘", w: 1.25, kind: "mod", set: "right_cmd", right: true },
+    { t: "option", sym: "⌥", kind: "mod", set: "right_option", right: true },
+  ]);
+  KEYS.push({ x: 11.5, y: 5.1, w: 1, h: .5, t: "◀︎", kind: "arrow" });
+  KEYS.push({ x: 12.5, y: 4.6, w: 1, h: .5, t: "▲︎", kind: "arrow" });
+  KEYS.push({ x: 12.5, y: 5.1, w: 1, h: .5, t: "▼︎", kind: "arrow" });
+  KEYS.push({ x: 13.5, y: 5.1, w: 1, h: .5, t: "▶︎", kind: "arrow" });
+})();
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+function drawKeyboard() {
+  const kb = $("kb");
+  kb.innerHTML = "";
+  for (const k of KEYS) {
+    const el = document.createElement(k.set ? "button" : "div");
+    el.className = "key" + (k.set ? " click" : "");
+    el.style.cssText = `left:calc(var(--u)*${k.x});top:calc(var(--u)*${k.y});width:calc(var(--u)*${k.w});height:calc(var(--u)*${k.h})`;
+    const cap = document.createElement("div");
+    cap.className = "cap";
+    if (k.kind === "two") {
+      cap.innerHTML = `<span class="small">${esc(k.s)}</span><span>${esc(k.t)}</span>`;
+    } else if (k.kind === "wl" || k.kind === "wr") {
+      cap.classList.add(k.kind === "wl" ? "bl" : "br");
+      cap.innerHTML = `<span class="word">${esc(k.t)}</span>`;
+    } else if (k.kind === "f") {
+      cap.classList.add("fk");
+    } else if (k.kind === "mod" && k.set !== "eject") {
+      cap.classList.add(k.right ? "br" : "bl");
+      cap.innerHTML = (k.sym ? `<span class="sym">${k.sym}</span>` : "") + `<span class="word">${esc(k.t)}</span>`;
+    } else if (k.kind === "arrow") {
+      cap.innerHTML = `<span class="small">${k.t}</span>`;
+    } else {
+      cap.textContent = k.t;
+    }
+    if (k.led) cap.insertAdjacentHTML("beforeend", '<span class="led" id="capsLed"></span>');
+    if (k.set) {
+      el.dataset.set = k.set;
+      el.title = SETTINGS[k.set].title;
+      el.addEventListener("click", (ev) => { ev.stopPropagation(); openPop(el, k.set); });
+    }
+    k.el = el; k.cap = cap;
+    el.appendChild(cap);
+    kb.appendChild(el);
+  }
+  updateKeys();
+}
+
+// Labels that depend on the settings
+function updateKeys() {
+  const fkeys = cfg && cfg.top_row === "fkeys";
+  for (const k of KEYS) {
+    if (k.kind === "f") {
+      const main = !k.media ? k.t : (fkeys ? k.t : k.media);
+      const alt = !k.media ? "" : (fkeys ? k.media : k.t);
+      k.cap.innerHTML = `<span class="main">${esc(main)}</span>` + (alt ? `<span class="small">fn ${esc(alt)}</span>` : "");
+    }
+    if (k.kind === "mod") {
+      const v = cfg ? cfg[k.set] : null;
+      let out = k.cap.querySelector(".out");
+      if (k.set === "eject") {
+        k.cap.innerHTML = `<span>${k.t}</span>` + (v ? `<span class="small">${OUT_LABEL[v]}</span>` : "");
+      } else {
+        if (!out) { out = document.createElement("span"); out.className = "out"; k.cap.appendChild(out); }
+        out.textContent = v ? OUT_LABEL[v] : "";
+        out.hidden = !v;
+      }
+      k.el.classList.toggle("changed", !!v && v !== SETTINGS[k.set].def);
+    }
+  }
+}
+
+// --- choice popover --------------------------------------------------------------------
+let popFor = null;
+
+function openPop(keyEl, name) {
+  const pop = $("pop");
+  if (popFor === keyEl) return closePop();
+  closePop();
+  const s = SETTINGS[name];
+  const cur = cfg ? cfg[name] : null;
+  pop.innerHTML = `<h3>${esc(s.title)}</h3>` + s.choices.map(([v, label, desc]) =>
+    `<button data-v="${v}" class="${v === cur ? "on" : ""}"><b>${esc(label)}${v === s.def ? ' <span class="def">default</span>' : ""}</b><span>${esc(desc)}</span></button>`).join("");
+  pop.querySelectorAll("button").forEach(b => b.addEventListener("click", async (ev) => {
+    ev.stopPropagation();
+    closePop();
+    if (b.dataset.v === cur) return;
+    try {
+      const lines = await command(`set ${name} ${b.dataset.v}`);
+      showConfig(kv(lines[lines.length - 1]));
+      setMsg("actionMsg", "Saved.");
+    } catch (e) { setMsg("actionMsg", explainError(e), true); }
+  }));
+  pop.hidden = false;
+  // place under the key, inside the card
+  const card = $("kbCard").getBoundingClientRect(), r = keyEl.getBoundingClientRect();
+  const left = Math.max(10, Math.min(r.left - card.left + r.width / 2 - pop.offsetWidth / 2, card.width - pop.offsetWidth - 10));
+  let top = r.bottom - card.top + 6;
+  if (r.top - card.top > card.height / 2 && top + pop.offsetHeight > card.height) top = r.top - card.top - pop.offsetHeight - 6;
+  pop.style.left = left + "px";
+  pop.style.top = top + "px";
+  keyEl.classList.add("sel");
+  popFor = keyEl;
+  (pop.querySelector("button.on") || pop.querySelector("button")).focus({ preventScroll: true });
+}
+
+function closePop() {
+  $("pop").hidden = true;
+  if (popFor) popFor.classList.remove("sel");
+  popFor = null;
+}
+document.addEventListener("click", (ev) => { if (!$("pop").contains(ev.target)) closePop(); });
+document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") closePop(); });
+
+// --- serial connection -------------------------------------------------------------------
+let port = null, writer = null, reading = false;
+let partial = "", waiter = null, queue = Promise.resolve(), pollTimer = null;
+
+function log(line) {
+  const el = $("log");
+  el.textContent += line + "\n";
+  if (el.textContent.length > 20000) el.textContent = el.textContent.slice(-15000);
+  el.scrollTop = el.scrollHeight;
+}
+
+function setMsg(id, text, isErr) {
+  $(id).innerHTML = text;
+  $(id).classList.toggle("err", !!isErr);
+}
+
+function setEnabled(on) {
+  document.querySelectorAll(".key.click, #pairBtn, #unpairBtn, #resetBtn").forEach(b => b.disabled = !on);
+  $("kbSec").classList.toggle("off", !on);
+  $("kbCard").classList.toggle("off", !on);
+  if (!on) closePop();
+}
+
+function onLine(raw) {
+  const line = raw.replace(/\r$/, "").replace(STAMP, "");
+  if (!line) return;
+  if (!(waiter && waiter.quiet)) log(line);   // keep the log free of the regular status polling
+  if (waiter && waiter.collect(line)) waiter = null;
+}
+
+async function readLoop() {
+  const decoder = new TextDecoder();
+  reading = true;
+  while (port && port.readable && reading) {
+    const reader = port.readable.getReader();
+    port._reader = reader;
+    try {
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        partial += decoder.decode(value, { stream: true });
+        let i;
+        while ((i = partial.indexOf("\n")) >= 0) {
+          onLine(partial.slice(0, i));
+          partial = partial.slice(i + 1);
+        }
+      }
+    } catch (e) {
+      break;  // device unplugged / rebooted
+    } finally {
+      reader.releaseLock();
+    }
+  }
+  if (reading) disconnected("Dongle disconnected.");
+}
+
+// Send one command; resolve with reply lines once isDone(line) is true.
+function command(cmd, isDone = (l) => l.startsWith("CFG ") || l.startsWith("ERR"), quiet = false) {
+  const run = () => new Promise((resolve, reject) => {
+    if (!writer) return reject(new Error("Not connected"));
+    const lines = [];
+    const timer = setTimeout(() => { waiter = null; reject(new Error("No answer from the dongle")); }, 3000);
+    waiter = {
+      quiet,
+      collect(line) {
+        lines.push(line);
+        if (!isDone(line)) return false;
+        clearTimeout(timer);
+        if (line.startsWith("ERR")) reject(new Error(line.slice(4))); else resolve(lines);
+        return true;
+      },
+    };
+    writer.write(new TextEncoder().encode(cmd + "\r\n")).catch(reject);
+  });
+  const p = queue.then(run, run);
+  queue = p.catch(() => {});
+  return p;
+}
+
+const kv = (line) => Object.fromEntries(line.split(/\s+/).slice(1).filter(t => t.includes("=")).map(t => t.split("=", 2)));
+
+function showConfig(c) {
+  if (!("fn" in c)) {
+    setMsg("msg", "The dongle's firmware is older than this page. Use the page from the dongle's own USB drive.", true);
+    return;
+  }
+  cfg = c;
+  updateKeys();
+  if (popFor) closePop();
+}
+
+function duration(sec) {
+  sec = Number(sec);
+  if (sec < 60) return "under a minute";
+  if (sec < 3600) return Math.floor(sec / 60) + " min";
+  const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60);
+  return h < 48 ? `${h} h ${m} min` : `${Math.floor(h / 24)} days`;
+}
+
+let paired = false;
+
+function showStatus(sta, name) {
+  // 1. Dongle
+  $("dongleDot").className = "dot ok";
+  $("dongleText").textContent = "Connected to the dongle (USB)";
+  $("dongleTiles").hidden = false;
+  $("tFw").textContent = sta.fw || "?";
+  $("tUp").textContent = sta.uptime ? duration(sta.uptime) : "\u2013";
+  $("tReset").textContent = sta.reset ? "Last start: " + sta.reset.replace(/-/g, " ") : "";
+  $("tDrive").textContent = sta.drive === "1" ? "Shown" : "Hidden";
+
+  // 2. Wireless keyboard
+  paired = !!sta.keyboard && sta.keyboard !== "none";
+  let [text, cls] = KB_STATE[sta.state] || [sta.state || "Unknown", "warn"];
+  if (sta.state === "idle" && !paired) [text, cls] = ["No keyboard paired \u2013 click Pair keyboard", "err"];
+  $("kbText").textContent = text;
+  $("kbDot").className = "dot " + cls;
+  $("kbTiles").hidden = false;
+  const b = Number(sta.battery);
+  if (b >= 0) {
+    const level = b <= 10 ? "crit" : b <= 20 ? "low" : "";
+    $("tBattery").innerHTML = `${b}%<span class="meter ${level}"><i style="width:calc(${Math.min(b, 100)}% - 2px)"></i></span>`;
+    $("tBatteryD").textContent = b <= 10 ? "Replace the batteries soon" : b <= 20 ? "Getting low" : "2 \u00D7 AA";
+  } else {
+    $("tBattery").textContent = "\u2013";
+    $("tBatteryD").textContent = sta.state === "connected" ? "Asking the keyboard\u2026" : "Known when connected";
+  }
+  $("tName").textContent = name || (paired ? "Apple keyboard" : "None paired");
+  $("tAddr").textContent = paired ? sta.keyboard : "";
+  const conn = Number(sta.connected);
+  $("tConn").textContent = conn >= 0 ? duration(conn) : "\u2013";
+  $("tConnD").textContent = conn >= 0 ? "Caps Lock " + (sta.caps === "1" ? "on" : "off") : "Not connected";
+  $("pairBtn").textContent = paired ? "Pair new keyboard" : "Pair keyboard";
+  $("unpairBtn").disabled = !paired;
+
+  // 4. What the dongle LED shows now (same priority as the firmware; this page is a settings tool)
+  const ledNow = (sta.state === "pairing" || sta.state === "wait_pin") ? sta.state : "settings";
+  document.querySelectorAll("tr[data-led]").forEach(tr => tr.classList.toggle("now", tr.dataset.led === ledNow));
+  const led = $("capsLed");
+  if (led) led.classList.toggle("on", sta.caps === "1");
+}
+
+async function refresh(quiet) {
+  const lines = await command("status", undefined, quiet);
+  const sta = lines.find(l => l.startsWith("STA "));
+  const kbn = lines.find(l => l.startsWith("KBN "));
+  if (sta) showStatus(kv(sta), kbn ? kbn.slice(4).trim() : "");
+  showConfig(kv(lines[lines.length - 1]));
+}
+
+async function openPort(p) {
+  port = p;
+  await port.open({ baudRate: 115200 });   // never 1200: that reboots the dongle into its bootloader
+  await port.setSignals({ dataTerminalReady: true, requestToSend: true });
+  writer = port.writable.getWriter();
+  readLoop();
+  await new Promise(r => setTimeout(r, 300));   // skip old log lines buffered in the dongle
+  partial = "";
+  await writer.write(new TextEncoder().encode("\r\n"));
+  await refresh(false);
+  $("connectBtn").textContent = "Disconnect";
+  if (!$("msg").classList.contains("err")) setMsg("msg", "");
+  setEnabled(true);
+  $("unpairBtn").disabled = !paired;
+  clearInterval(pollTimer);
+  pollTimer = setInterval(() => refresh(true).catch(() => {}), 3000);
+}
+
+function disconnected(text) {
+  reading = false;
+  clearInterval(pollTimer);
+  waiter = null;
+  port = null; writer = null; cfg = null;
+  $("connectBtn").textContent = "Connect to dongle";
+  $("dongleText").textContent = "Not connected to the dongle";
+  $("dongleDot").className = "dot";
+  $("dongleTiles").hidden = true;
+  $("kbText").textContent = "Connect to the dongle first (section 1)";
+  $("kbDot").className = "dot";
+  $("kbTiles").hidden = true;
+  setMsg("kbMsg", "");
+  setMsg("actionMsg", "");
+  document.querySelectorAll("tr[data-led]").forEach(tr => tr.classList.remove("now"));
+  setEnabled(false);
+  updateKeys();
+  setMsg("msg", text || "Click <b>Connect to dongle</b> and choose <b>AKB Dongle</b> in the list.");
+}
+
+async function closePort() {
+  const p = port;
+  reading = false;
+  try { if (p && p._reader) await p._reader.cancel(); } catch (e) {}
+  try { if (writer) writer.releaseLock(); } catch (e) {}
+  try { if (p) await p.close(); } catch (e) {}
+  disconnected();
+}
+
+function explainError(e) {
+  const m = String(e && e.message || e);
+  if (/Failed to open/i.test(m)) {
+    return "Could not open the dongle. Close other programs or browser tabs using it (e.g. dongle_config.py)." +
+      (navigator.userAgent.includes("Linux") ? " On Linux your user must be in the <b>dialout</b> group." : "");
+  }
+  return esc(m);
+}
+
+$("connectBtn").addEventListener("click", async () => {
+  if (port) return closePort();
+  try {
+    const p = await navigator.serial.requestPort({ filters: [USB_FILTER] });
+    await openPort(p);
+  } catch (e) {
+    if (e && e.name === "NotFoundError") return;   // user closed the chooser
+    port = null;
+    setMsg("msg", explainError(e), true);
+  }
+});
+
+$("resetBtn").addEventListener("click", async () => {
+  if (!confirm("Reset all keys to default?")) return;
+  try {
+    const lines = await command("reset");
+    showConfig(kv(lines[lines.length - 1]));
+    setMsg("actionMsg", "Keys reset to default.");
+  } catch (e) { setMsg("actionMsg", explainError(e), true); }
+});
+
+const okOrErr = l => l.startsWith("OK") || l.startsWith("ERR");
+
+$("pairBtn").addEventListener("click", async () => {
+  if (paired && !confirm("Pair a new keyboard?\n\nThe current keyboard stays paired until a new one connects " +
+                         "(or for 2 minutes, then the dongle goes back to it).")) return;
+  try {
+    await command("pair", okOrErr);
+    setMsg("kbMsg", "Pairing: turn the keyboard off, then hold its power button until its light blinks. " +
+      "When this page says so, type <b>0000</b> then <b>Enter</b> on the keyboard.");
+    refresh(true).catch(() => {});
+  } catch (e) { setMsg("kbMsg", explainError(e), true); }
+});
+
+$("unpairBtn").addEventListener("click", async () => {
+  if (!confirm("Unpair the keyboard?\n\nThe dongle forgets this keyboard and disconnects it. " +
+               "You can then pair it with another computer, or pair it here again later.")) return;
+  try {
+    await command("unpair", okOrErr);
+    setMsg("kbMsg", "Keyboard unpaired. The dongle won't connect to it again until you pair it.");
+    refresh(true).catch(() => {});
+  } catch (e) { setMsg("kbMsg", explainError(e), true); }
+});
+
+drawKeyboard();
+setEnabled(false);
+// A tab in the background shouldn't keep a closed page's port busy
+window.addEventListener("pagehide", () => { if (port) closePort(); });
+if (!("serial" in navigator)) {
+  $("unsupported").hidden = false;
+  $("connectBtn").disabled = true;
+  setMsg("msg", "");
+} else {
+  navigator.serial.addEventListener("disconnect", (ev) => { if (ev.target === port) disconnected("Dongle unplugged."); });
+  // Reconnect automatically to a dongle this page was allowed to use before
+  navigator.serial.getPorts().then(async ports => {
+    const p = ports.find(p => { const i = p.getInfo(); return i.usbVendorId === USB_FILTER.usbVendorId && i.usbProductId === USB_FILTER.usbProductId; });
+    if (p && !port) { try { await openPort(p); } catch (e) { port = null; } }
+  });
+}
+</script>
+</body>
+</html>

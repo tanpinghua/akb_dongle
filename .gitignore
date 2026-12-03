@@ -1,0 +1,15 @@
+# Downloaded by setup.sh / CMake (toolchain, Pico SDK, picotool)
+/tools/
+
+# Build output
+/build/
+
+# Python
+__pycache__/
+*.pyc
+
+# Editors / OS
+.vscode/
+.idea/
+*.swp
+.DS_Store

@@ -1,0 +1,153 @@
+# AKB Dongle: Apple Bluetooth keyboard → USB (Pico 2 W)
+
+Turns a Bluetooth Classic keyboard (built for the Apple Wireless Keyboard A1314)
+into a USB keyboard. The Pico 2 W pairs with the keyboard over Bluetooth and shows up
+on the PC as a normal USB keyboard + media keys + a debug serial console.
+
+```
+keyboard ──Bluetooth Classic──▶ Pico 2 W ──USB──▶ PC
+```
+
+## Layout
+
+| Path | What |
+|---|---|
+| `src/` | firmware (C, Pico SDK + BTstack + TinyUSB) |
+| `scripts/dongle_config.py` | settings tool (Windows + Linux) |
+| `drive/` | `config.html` (web settings page) and `README.TXT` for the dongle's USB drive |
+| `scripts/make_disk_image.py` | packs the drive files into a FAT12 image at build time |
+| `scripts/flash.py` | flash without pressing BOOTSEL (Linux) |
+| `scripts/console.py` | debug console (Linux) |
+| `tests/` | host unit tests for the key mapping (`tests/run.sh`) |
+| `setup.sh` | downloads the toolchain and Pico SDK into `tools/` |
+| `tools/` | Arm GCC 14.3, Pico SDK 2.3.1, picotool (not in git) |
+
+## Setup, build & flash (Linux)
+
+Needs `git curl cmake ninja python3` and a host C/C++ compiler. Nothing is installed
+system-wide: everything goes into `tools/`.
+
+```sh
+./setup.sh                    # once: downloads toolchain + Pico SDK into tools/
+./build.sh                    # -> build/akb_dongle.uf2
+python3 scripts/flash.py      # reboots the Pico into BOOTSEL and copies the UF2
+python3 scripts/console.py    # live log + commands
+```
+
+First flash of a new Pico: hold BOOTSEL while plugging it in, then run `flash.py`
+(or copy `build/akb_dongle.uf2` to the RP2350 drive).
+
+## Pairing
+
+1. Make sure the keyboard is not connected to another computer (remove it there).
+2. Dongle LED blinking fast = searching. (First boot does this automatically; later,
+   hold the Pico's BOOTSEL button 8 s or more, or use "Pair new keyboard" in the settings page.)
+3. Turn the keyboard off, then hold its power button until its LED blinks.
+4. When the dongle connects, type **0000** then **Enter** on the keyboard.
+5. LED solid = connected. The pairing is stored in flash; afterwards just press a key on
+   the keyboard to wake it and it reconnects.
+
+To use the keyboard with another computer, click **Unpair keyboard** in the settings page
+(or `dongle_config.py unpair`): the dongle forgets it, disconnects it and doesn't search for
+keyboards until you pair one again.
+
+## LED
+
+| LED | Meaning |
+|---|---|
+| fast blink | pairing (searching) |
+| slow blink | connecting |
+| on, short off-blink every second | keyboard wants the PIN: type **0000** + Enter on it now |
+| short blip every 3 s | waiting for the paired keyboard |
+| on, blinks off briefly on each key press | connected |
+| two quick flashes every 2 s | the USB drive is shown |
+| three quick flashes every 2 s | a settings tool (web page, `dongle_config.py`) is connected |
+
+## Button (BOOTSEL)
+
+The action happens when you release the button; the LED shows what you will get.
+
+| Hold | LED while holding | On release |
+|---|---|---|
+| 2–8 s | on | show / hide the USB drive |
+| 8 s or more | fast blink | pair a new keyboard |
+
+## USB drive with the settings tools
+
+Hold BOOTSEL 2–8 s and a read-only drive **AKB DONGLE** appears (keyboard keeps working):
+
+- `AKB Dongle Settings.html` — open in **Chrome or Edge**, click "Connect to dongle", pick "AKB Dongle".
+  Shows the keyboard's battery, name and connection, and a picture of the keyboard: click a
+  special key (fn, control, option, command, Eject, F-row) to choose what it sends.
+  Nothing to install; uses Web Serial.
+- `dongle_config.py` — the same settings from the command line (Python 3).
+- `README.TXT` — short instructions.
+
+Eject the drive (or hold BOOTSEL 2–8 s again) to hide it. The files are built into the
+firmware from `drive/` and `scripts/dongle_config.py`, so they always match the firmware.
+
+## Settings tool (Windows + Linux)
+
+`scripts/dongle_config.py` is a single-file Python 3 script (standard library only), so it can
+be copied to any PC the dongle is plugged into. Settings are stored in the dongle's flash and
+work without the script running.
+
+```sh
+python3 scripts/dongle_config.py              # interactive menu
+python3 scripts/dongle_config.py show         # settings + keyboard status (battery, name, ...)
+python3 scripts/dongle_config.py set right_cmd ctrl
+python3 scripts/dongle_config.py set right_option win
+python3 scripts/dongle_config.py set top_row fkeys     # or media
+python3 scripts/dongle_config.py set eject delete      # or eject
+python3 scripts/dongle_config.py pc-layout             # fn=ctrl control=fn option=win command=alt
+python3 scripts/dongle_config.py mac-layout            # special keys back to the Apple defaults
+python3 scripts/dongle_config.py reset
+```
+
+On Windows use `py dongle_config.py ...`; the port is found automatically (or pass
+`--port COM5`). On Linux your user needs to be in the `dialout` group.
+
+| Setting | Values | Effect |
+|---|---|---|
+| `fn` | ctrl / alt / win / **fn** | what the fn key sends |
+| `left_ctrl` | **ctrl** / alt / win / fn | what the control key sends |
+| `left_option` | ctrl / **alt** / win / fn | what the left option key sends |
+| `left_cmd` | ctrl / alt / **win** / fn | what the left command key sends |
+| `right_cmd` | ctrl / alt / **win** / fn | what the right command key sends |
+| `right_option` | ctrl / **alt** / win / fn | what the right option key sends |
+| `top_row` | **media** / fkeys | media: F1/F2 brightness, F7–F9 prev/play/next, F10–F12 mute/vol, Fn+F-key = plain F-key. fkeys: the reverse |
+| `eject` | **eject** / delete | what the Eject key sends |
+
+Left keys send the left-hand Ctrl/Alt/Win, right keys the right-hand ones (right Alt is AltGr
+on many keyboard layouts). Several keys may send the same thing. Settings saved by firmware 1.0
+(`swap_fn_ctrl`, `swap_alt_cmd`) are converted automatically on the first start of 1.1.
+
+## Keys
+
+- "Fn" below means whichever key is set to send `fn` (the fn key by default).
+- Fn+Esc toggles `top_row` from the keyboard.
+- Fn+←/→/↑/↓ = Home/End/PgUp/PgDn, Fn+Backspace = Delete, Fn+Enter = Insert.
+- Caps Lock LED follows the PC.
+- The battery level is read from the keyboard when it connects and every 5 minutes.
+
+## Tests
+
+`tests/run.sh` builds and runs host-side unit tests of the key mapping and settings storage
+(needs a native C compiler; uses the SDK headers from `tools/`).
+
+## Console (debugging)
+
+`python3 scripts/console.py` (Linux) shows the live log; type a command + Enter:
+`status`, `get`, `set NAME VALUE`, `reset`, `pair`, `unpair`, `drive [on|off]`,
+`raw` (hexdump every report), `boot` (reboot to bootloader), `help`.
+
+## License
+
+This project's code is under the [MIT license](LICENSE). The firmware is built with the
+[Pico SDK](https://github.com/raspberrypi/pico-sdk) (BSD-3-Clause), which brings
+[TinyUSB](https://github.com/hathach/tinyusb) (MIT) and [BTstack](https://github.com/bluekitchen/btstack).
+BTstack has its own license; Raspberry Pi's agreement with BlueKitchen covers its use on
+Raspberry Pi's own chips such as the RP2350 on the Pico 2 W. See the SDK and BTstack for details.
+
+The USB IDs `1209:0001` are the [pid.codes](https://pid.codes) test IDs, meant for private
+use and testing; get your own PID before distributing devices.
