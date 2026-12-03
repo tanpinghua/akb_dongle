@@ -8,7 +8,8 @@
 #define USB_HID_ITF_CONSUMER 1
 
 // Initialise TinyUSB and route printf() to the CDC console.
-void usb_hid_init(void);
+// show_drive: start with the USB drive (settings tools) already shown.
+void usb_hid_init(bool show_drive);
 
 // Call often from the main loop.
 void usb_hid_task(void);

@@ -9,9 +9,10 @@ the computer as a normal USB keyboard with media keys.
 **Install:** download `akb_dongle-v1.0.uf2` below. Hold the Pico's BOOTSEL button while you plug
 it in, then copy the file onto the **RP2350** drive that appears.
 
-**Pair the keyboard:** hold BOOTSEL for about 3 s (LED turns on) and release. The **AKB DONGLE**
-drive appears. Open **AKB Dongle Settings.html** from it in Chrome or Edge, click **Connect to
-dongle**, then **Pair keyboard**, and follow the page.
+**Pair the keyboard:** the Pico restarts and shows a drive called **AKB DONGLE** (it does this by
+itself while no keyboard is paired; later, hold BOOTSEL for about 3 s). Open **AKB Dongle
+Settings.html** from it in Chrome or Edge, click **Connect to dongle**, then **Pair keyboard**,
+and follow the page.
 Full instructions: [README](https://github.com/tanpinghua/akb_dongle#install-the-firmware).
 
 What it does:

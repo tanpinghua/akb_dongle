@@ -24,7 +24,8 @@ No tools needed; this works the same on Windows, macOS and Linux.
 2. Unplug the Pico. **Press and hold the BOOTSEL button** on the Pico, plug in the USB
    cable, then release the button.
 3. A drive called **RP2350** appears. Copy the `.uf2` file onto it.
-4. The drive disappears and the Pico restarts as the AKB Dongle.
+4. The drive disappears and the Pico restarts as the AKB Dongle. As no keyboard is paired
+   yet, it shows its own drive **AKB DONGLE** with the settings page; continue below.
 
 **Updating** to a newer release works the same way. The keyboard pairing and your key
 settings are kept.
@@ -33,8 +34,9 @@ settings are kept.
 
 Everything is done from the settings page, which is stored on the dongle itself:
 
-1. **Show the dongle's USB drive:** press and hold the BOOTSEL button for about 3 s until the
-   LED turns on, then release. A drive called **AKB DONGLE** appears.
+1. The dongle's drive **AKB DONGLE** is shown automatically while no keyboard is paired.
+   (Otherwise: press and hold the BOOTSEL button for about 3 s until the LED turns on, then
+   release, and the drive appears.)
 2. Open **AKB Dongle Settings.html** from that drive in **Google Chrome** or **Microsoft Edge**
    (other browsers can't talk to USB devices).
 3. In section **1 Dongle**, click **Connect to dongle** and choose **AKB Dongle** in the list.
@@ -117,7 +119,9 @@ The action happens when you release the button; the LED shows what you will get.
 
 ## USB drive with the settings tools
 
-Hold BOOTSEL 2–8 s and a read-only drive **AKB DONGLE** appears (keyboard keeps working):
+Hold BOOTSEL 2–8 s and a read-only drive **AKB DONGLE** appears (keyboard keeps working).
+When no keyboard is paired, the drive is shown automatically at power-up, so a freshly
+flashed dongle comes up ready for pairing.
 
 - `AKB Dongle Settings.html` — open in **Chrome or Edge**, click "Connect to dongle", pick "AKB Dongle".
   Shows the keyboard's battery, name and connection, and a picture of the keyboard: click a

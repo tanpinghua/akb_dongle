@@ -12,6 +12,7 @@
 //
 // BOOTSEL button (action happens on release; the LED shows what you'll get):
 //   hold 2-8 s  (LED on)          show / hide the USB drive with the config tools
+//                                 (shown automatically at power-up while no keyboard is paired)
 //   hold >= 8 s (LED fast blink)  pair a new keyboard
 //
 // USB serial console (any baud except 1200): line commands, see console.h.
@@ -95,6 +96,10 @@ static void led_task(void) {
     uint32_t t = to_ms_since_boot(get_absolute_time());
     bool want;
 
+    // Pairing patterns win over the settings-tool and USB-drive patterns
+    bt_kb_status_t st = bt_keyboard_status();
+    bool pairing_now = st == BT_KB_PAIRING || st == BT_KB_WAIT_PIN;
+
     uint32_t presses = keymap_press_count();
     if (presses != seen_presses) {
         seen_presses = presses;
@@ -107,11 +112,10 @@ static void led_task(void) {
         want = true;                                // release now -> show/hide drive
     } else if (held_ms > 0) {
         want = false;                               // keep holding...
-    } else if (bt_keyboard_status() != BT_KB_PAIRING && bt_keyboard_status() != BT_KB_WAIT_PIN &&
-               usb_console_open()) {
+    } else if (!pairing_now && usb_console_open()) {
         uint32_t p = t % 2000;                      // triple blip: settings tool connected
         want = p < 600 && (p % 200) < 80;
-    } else if (usb_drive_mode()) {
+    } else if (!pairing_now && usb_drive_mode()) {
         uint32_t p = t % 2000;                      // double blip: drive is shown
         want = p < 100 || (p >= 250 && p < 350);
     } else {
@@ -153,12 +157,16 @@ int main(void) {
     if (cyw43_arch_init()) {
         printf("CYW43 init failed\n");
         // Still offer USB so the console / 1200-baud reset work
-        usb_hid_init();
+        usb_hid_init(false);
         while (true) usb_hid_task();
     }
 
-    usb_hid_init();
+    // No keyboard paired yet (e.g. just flashed): start with the USB drive shown, so the
+    // settings page for pairing is right there. Not done once a keyboard is paired.
+    bool paired = bt_keyboard_has_pairing();
+    usb_hid_init(!paired);
     printf("\nAKB Dongle starting\n");
+    if (!paired) printf("No keyboard paired: showing the USB drive with the settings page\n");
 
     keymap_init();       // reads Fn mode from flash (TLV is set up by cyw43_arch_init)
     bt_keyboard_init();

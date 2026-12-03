@@ -33,6 +33,10 @@ void bt_keyboard_toggle_raw_log(void);
 
 void bt_keyboard_print_status(void);
 
+// A keyboard pairing is stored in flash. Works right after cyw43_arch_init(),
+// before bt_keyboard_init() (the SDK sets up HCI and the link key store there).
+bool bt_keyboard_has_pairing(void);
+
 // Paired keyboard address as "AA:BB:CC:DD:EE:FF"; false if none.
 bool bt_keyboard_address(char out[20]);
 

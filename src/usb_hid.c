@@ -255,7 +255,8 @@ static void drive_mode_task(void) {
 
 // --- public -------------------------------------------------------------------------
 
-void usb_hid_init(void) {
+void usb_hid_init(bool show_drive) {
+    drive_mode = drive_target = show_drive;   // decided before the PC first sees us
     tusb_init();
     stdio_set_driver_enabled(&cdc_stdio_driver, true);
 }

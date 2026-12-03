@@ -737,6 +737,17 @@ void bt_keyboard_print_status(void) {
     if (battery_percent >= 0) printf("Keyboard battery: %d%%\n", battery_percent);
 }
 
+bool bt_keyboard_has_pairing(void) {
+    btstack_link_key_iterator_t it;
+    bd_addr_t addr;
+    link_key_t key;
+    link_key_type_t type;
+    if (!gap_link_key_iterator_init(&it)) return false;
+    bool found = gap_link_key_iterator_get_next(&it, addr, key, &type);
+    gap_link_key_iterator_done(&it);
+    return found;
+}
+
 bool bt_keyboard_address(char out[20]) {
     if (!have_keyboard) return false;
     strcpy(out, bd_addr_to_str(keyboard_addr));

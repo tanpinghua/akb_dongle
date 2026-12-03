@@ -20,7 +20,8 @@ BUTTON ON THE DONGLE (BOOTSEL)
   Hold 2-8 s, LED turns on, release ........ show / hide this drive
   Hold 8 s or more, LED blinks, release .... pair a new keyboard
 
-  To hide this drive you can also eject it.
+  To hide this drive you can also eject it. While no keyboard is
+  paired, this drive is shown automatically when the dongle starts.
 
 PAIR A KEYBOARD
   Easiest: in "AKB Dongle Settings.html", section 2, click "Pair keyboard"
