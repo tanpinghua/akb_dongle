@@ -94,6 +94,7 @@ if os.name == "nt":
     _k32.WriteFile.argtypes = [wintypes.HANDLE, wintypes.LPCVOID, wintypes.DWORD,
                                ctypes.POINTER(wintypes.DWORD), wintypes.LPVOID]
     _k32.CloseHandle.argtypes = [wintypes.HANDLE]
+    _k32.EscapeCommFunction.argtypes = [wintypes.HANDLE, wintypes.DWORD]
 
     def find_ports():
         """COM ports belonging to the dongle that are currently present."""
@@ -180,6 +181,7 @@ if os.name == "nt":
                 time.sleep(0.02)
 
         def close(self):
+            _k32.EscapeCommFunction(self.h, 6)   # CLRDTR: the dongle sees the tool is gone
             _k32.CloseHandle(self.h)
 
 else:
@@ -210,7 +212,8 @@ else:
             a = termios.tcgetattr(self.fd)
             a[0] = 0
             a[1] = 0
-            a[2] = termios.CS8 | termios.CREAD | termios.CLOCAL
+            # HUPCL: drop DTR on close, so the dongle knows the tool is gone (its LED shows it)
+            a[2] = termios.CS8 | termios.CREAD | termios.CLOCAL | termios.HUPCL
             a[3] = 0
             a[4] = a[5] = termios.B115200    # never 1200: that reboots the dongle into its bootloader
             termios.tcsetattr(self.fd, termios.TCSANOW, a)

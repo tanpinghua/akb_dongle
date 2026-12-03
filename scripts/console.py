@@ -31,7 +31,7 @@ def open_port(dev):
     attrs = termios.tcgetattr(fd)
     attrs[0] = 0                     # iflag
     attrs[1] = 0                     # oflag
-    attrs[2] = termios.CS8 | termios.CREAD | termios.CLOCAL
+    attrs[2] = termios.CS8 | termios.CREAD | termios.CLOCAL | termios.HUPCL  # HUPCL: drop DTR on close
     attrs[3] = 0                     # lflag (raw)
     attrs[4] = attrs[5] = termios.B115200   # never 1200: that reboots to the bootloader
     termios.tcsetattr(fd, termios.TCSANOW, attrs)

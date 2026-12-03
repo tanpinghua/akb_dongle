@@ -603,6 +603,8 @@ async function closePort() {
   reading = false;
   try { if (p && p._reader) await p._reader.cancel(); } catch (e) {}
   try { if (writer) writer.releaseLock(); } catch (e) {}
+  // Drop DTR so the dongle knows no settings tool is connected (its LED stops the triple flash)
+  try { if (p) await p.setSignals({ dataTerminalReady: false, requestToSend: false }); } catch (e) {}
   try { if (p) await p.close(); } catch (e) {}
   disconnected();
 }
