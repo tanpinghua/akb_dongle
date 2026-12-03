@@ -1,0 +1,66 @@
+# Builds the firmware and runs the unit tests on every push.
+# Pushing a tag like v1.0 also creates a GitHub release with the .uf2 attached
+# (release notes come from that version's section in CHANGELOG.md).
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write   # to create releases
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the tag matches the firmware version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          fw=$(sed -n 's/^#define FW_VERSION "\(.*\)"/\1/p' src/console.c)
+          if [ "v$fw" != "${GITHUB_REF_NAME}" ]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} does not match FW_VERSION \"$fw\" in src/console.c"
+            exit 1
+          fi
+
+      - name: Install build packages
+        run: sudo apt-get update && sudo apt-get install -y ninja-build libusb-1.0-0-dev
+
+      - name: Cache toolchain and Pico SDK
+        uses: actions/cache@v4
+        with:
+          path: |
+            tools/arm-gnu-toolchain
+            tools/pico-sdk
+          key: tools-${{ runner.os }}-${{ hashFiles('setup.sh') }}
+
+      - name: Download toolchain and Pico SDK
+        run: ./setup.sh
+
+      - name: Build firmware
+        run: ./build.sh
+
+      - name: Unit tests
+        run: tests/run.sh
+
+      - name: Upload firmware
+        uses: actions/upload-artifact@v4
+        with:
+          name: akb_dongle-firmware
+          path: build/akb_dongle.uf2
+
+      - name: Create release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="${GITHUB_REF_NAME}"
+          awk -v tag="$tag" '$0 == "## " tag {f = 1; next} /^## / {f = 0} f' CHANGELOG.md > notes.md
+          [ -s notes.md ] || echo "AKB Dongle $tag" > notes.md
+          cp build/akb_dongle.uf2 "akb_dongle-$tag.uf2"
+          gh release create "$tag" "akb_dongle-$tag.uf2" --title "AKB Dongle $tag" --notes-file notes.md

@@ -1,0 +1,25 @@
+# Changelog
+
+## v1.0
+
+First release of the AKB Dongle firmware for the **Raspberry Pi Pico 2 W**. It connects to an
+**Apple Wireless Keyboard A1314** (aluminium, 2 × AA batteries) over Bluetooth and shows up on
+the computer as a normal USB keyboard with media keys.
+
+**Install:** download `akb_dongle-v1.0.uf2` below. Hold the Pico's BOOTSEL button while you plug
+it in, then copy the file onto the **RP2350** drive that appears.
+
+**Pair the keyboard:** hold BOOTSEL for about 3 s (LED turns on) and release. The **AKB DONGLE**
+drive appears. Open **AKB Dongle Settings.html** from it in Chrome or Edge, click **Connect to
+dongle**, then **Pair keyboard**, and follow the page.
+Full instructions: [README](https://github.com/tanpinghua/akb_dongle#install-the-firmware).
+
+What it does:
+- Bluetooth pairing with the keyboard, automatic reconnect, Caps Lock light
+- Keyboard battery level and name
+- Remap fn, control, option and command (left and right separately) to Ctrl, Alt, Win or Fn
+- Top row as media keys or F1–F12 (Fn+Esc switches), Eject key as Eject or Delete
+- Fn shortcuts: Home/End/Page Up/Page Down, Delete, Insert
+- Settings page that runs in Chrome or Edge (no install), plus `dongle_config.py` for
+  Windows and Linux; both are on a USB drive the dongle shows when you hold BOOTSEL 2–8 s
+- Status LED patterns (see the settings page or the README)

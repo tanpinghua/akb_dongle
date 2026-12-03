@@ -23,6 +23,8 @@ BUTTON ON THE DONGLE (BOOTSEL)
   To hide this drive you can also eject it.
 
 PAIR A KEYBOARD
+  Easiest: in "AKB Dongle Settings.html", section 2, click "Pair keyboard"
+  and follow the page. Or without the page:
   1. Turn the keyboard off, then hold its power button until its
      light blinks.
   2. When the dongle LED is on with a short blink every second,

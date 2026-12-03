@@ -8,6 +8,49 @@ on the PC as a normal USB keyboard + media keys + a debug serial console.
 keyboard ──Bluetooth Classic──▶ Pico 2 W ──USB──▶ PC
 ```
 
+## What you need
+
+- A **Raspberry Pi Pico 2 W** (the wireless one; a Pico 2 or the older Pico W won't work)
+- An **Apple Wireless Keyboard A1314**: the aluminium one that takes 2 × AA batteries.
+  Newer Magic Keyboards with a built-in battery are not supported.
+- A USB cable that carries data (not a charge-only cable)
+
+## Install the firmware
+
+No tools needed; this works the same on Windows, macOS and Linux.
+
+1. Download `akb_dongle-vX.Y.uf2` from the latest
+   [release](https://github.com/tanpinghua/akb_dongle/releases/latest).
+2. Unplug the Pico. **Press and hold the BOOTSEL button** on the Pico, plug in the USB
+   cable, then release the button.
+3. A drive called **RP2350** appears. Copy the `.uf2` file onto it.
+4. The drive disappears and the Pico restarts as the AKB Dongle.
+
+**Updating** to a newer release works the same way. The keyboard pairing and your key
+settings are kept.
+
+## First-time setup: pair the keyboard
+
+Everything is done from the settings page, which is stored on the dongle itself:
+
+1. **Show the dongle's USB drive:** press and hold the BOOTSEL button for about 3 s until the
+   LED turns on, then release. A drive called **AKB DONGLE** appears.
+2. Open **AKB Dongle Settings.html** from that drive in **Google Chrome** or **Microsoft Edge**
+   (other browsers can't talk to USB devices).
+3. In section **1 Dongle**, click **Connect to dongle** and choose **AKB Dongle** in the list.
+4. In section **2 Wireless Keyboard**, click **Pair keyboard**. (A new dongle already searches by
+   itself; the section then says "Pairing – searching for a keyboard in pairing mode".)
+5. Turn the Apple keyboard off, then hold its power button until its light blinks.
+6. When the page says **"Type 0000 then Enter on the keyboard now"**, type `0000` and press
+   Enter on the Apple keyboard.
+7. Section 2 now shows **Connected**, with the keyboard's name and battery level. You can change
+   what the special keys do in section **3 Remap keys**.
+8. Eject the AKB DONGLE drive when you're done (or hold BOOTSEL 2–8 s again to hide it).
+
+From then on the keyboard reconnects by itself: just press a key to wake it.
+On Linux, Chrome can only open the dongle if your user is in the `dialout` group
+(`sudo usermod -aG dialout $USER`, then log out and in again).
+
 ## Layout
 
 | Path | What |
@@ -22,7 +65,7 @@ keyboard ──Bluetooth Classic──▶ Pico 2 W ──USB──▶ PC
 | `setup.sh` | downloads the toolchain and Pico SDK into `tools/` |
 | `tools/` | Arm GCC 14.3, Pico SDK 2.3.1, picotool (not in git) |
 
-## Setup, build & flash (Linux)
+## Build from source (Linux)
 
 Needs `git curl cmake ninja python3` and a host C/C++ compiler. Nothing is installed
 system-wide: everything goes into `tools/`.
@@ -119,8 +162,8 @@ On Windows use `py dongle_config.py ...`; the port is found automatically (or pa
 | `eject` | **eject** / delete | what the Eject key sends |
 
 Left keys send the left-hand Ctrl/Alt/Win, right keys the right-hand ones (right Alt is AltGr
-on many keyboard layouts). Several keys may send the same thing. Settings saved by firmware 1.0
-(`swap_fn_ctrl`, `swap_alt_cmd`) are converted automatically on the first start of 1.1.
+on many keyboard layouts). Several keys may send the same thing. Settings saved by early
+development builds (`swap_fn_ctrl`, `swap_alt_cmd`) are converted automatically.
 
 ## Keys
 
