@@ -41,6 +41,15 @@ Open **https://tanpinghua.github.io/akb_dongle/** in **Chrome** or **Edge**, cli
 dongle over USB; the dongle stays a normal keyboard, and nothing is sent to the internet.
 (Without internet, save the page once with Ctrl+S, or use `dongle_config.py`.)
 
+**Where the settings are kept:** all key remap settings are saved in the dongle's flash memory,
+not on the computer and not in the keyboard. So:
+
+- they work on any computer you plug the dongle into, without the page or any software;
+- they stay when the dongle is unplugged, when you update the firmware, and when you unpair
+  the keyboard or pair a different one;
+- the keyboard itself is unchanged: paired directly with a Mac it behaves as usual;
+- only **Reset keys to default** (or `dongle_config.py reset`) puts them back to the Apple defaults.
+
 ## First-time setup: pair the keyboard
 
 1. A dongle without a paired keyboard is already looking for one (LED blinks fast).
