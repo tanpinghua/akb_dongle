@@ -92,6 +92,11 @@
   .key.click:disabled:hover > .cap { background: var(--key); }
   .key.click:focus-visible { outline: none; }
   .key.click:focus-visible > .cap { box-shadow: 0 0 0 3px var(--accent); }
+  /* F1-F12: one setting for the whole row, drawn as one outlined group over the keys */
+  .key.group > .cap { background: transparent; box-shadow: 0 0 0 2px var(--accent); }
+  .key.group:hover > .cap, .key.group.sel > .cap { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+  .key.group:disabled > .cap, .key.group:disabled:hover > .cap { background: transparent; box-shadow: none; }
+  .key.group:focus-visible > .cap { box-shadow: 0 0 0 3px var(--accent); }
   .led { position: absolute; top: calc(var(--u) * .1); left: calc(var(--u) * .12); width: calc(var(--u) * .1); height: calc(var(--u) * .1);
          border-radius: 50%; background: var(--key-edge); }
   .led.on { background: #3bd16f; box-shadow: 0 0 6px #3bd16f; }
@@ -198,6 +203,7 @@
   <section class="card off" id="kbCard">
     <div class="sec-head"><span class="num">3</span><h2>Remap keys</h2></div>
     <p class="hint">Click a key with a blue outline to choose what it does. The small label shows what the key sends now.
+      F1&ndash;F12 are one setting for the whole row (media keys or F-keys).
       The settings are saved in the dongle, not the keyboard: they work on any computer and stay when you pair another keyboard.</p>
     <div class="kbwrap"><div class="kb"><div class="inner" id="kb"></div></div></div>
     <div class="legend">
@@ -285,7 +291,8 @@ const KEYS = [];
   const fw = 14.5 / 14;
   const media = ["bri −", "bri +", "", "", "", "", "⏮︎", "⏯︎", "⏭︎", "mute", "vol −", "vol +"];
   KEYS.push({ x: 0, y: 0, w: fw, h: .6, t: "esc", kind: "wl" });
-  for (let i = 0; i < 12; i++) KEYS.push({ x: fw * (i + 1), y: 0, w: fw, h: .6, t: "F" + (i + 1), media: media[i], kind: "f", set: "top_row" });
+  for (let i = 0; i < 12; i++) KEYS.push({ x: fw * (i + 1), y: 0, w: fw, h: .6, t: "F" + (i + 1), media: media[i], kind: "f" });
+  KEYS.push({ x: fw, y: 0, w: fw * 12, h: .6, kind: "group", set: "top_row" });  // one setting for all of F1-F12
   KEYS.push({ x: fw * 13, y: 0, w: fw, h: .6, t: "⏏︎", kind: "mod", set: "eject" });
 
   const row = (y, list) => { let x = 0; for (const k of list) { const w = k.w || 1; KEYS.push({ h: 1, ...k, x, y, w }); x += w; } };
@@ -317,7 +324,7 @@ function drawKeyboard() {
   kb.innerHTML = "";
   for (const k of KEYS) {
     const el = document.createElement(k.set ? "button" : "div");
-    el.className = "key" + (k.set ? " click" : "");
+    el.className = "key" + (k.set ? " click" : "") + (k.kind === "group" ? " group" : "");
     el.style.cssText = `left:calc(var(--u)*${k.x});top:calc(var(--u)*${k.y});width:calc(var(--u)*${k.w});height:calc(var(--u)*${k.h})`;
     const cap = document.createElement("div");
     cap.className = "cap";
@@ -331,6 +338,8 @@ function drawKeyboard() {
     } else if (k.kind === "mod" && k.set !== "eject") {
       cap.classList.add(k.right ? "br" : "bl");
       cap.innerHTML = (k.sym ? `<span class="sym">${k.sym}</span>` : "") + `<span class="word">${esc(k.t)}</span>`;
+    } else if (k.kind === "group") {
+      // empty: only the outline, the F-keys below show through
     } else if (k.kind === "arrow") {
       cap.innerHTML = `<span class="small">${k.t}</span>`;
     } else {
