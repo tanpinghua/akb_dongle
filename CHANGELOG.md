@@ -18,6 +18,8 @@ What it does:
 - Bluetooth pairing with the keyboard, automatic reconnect, Caps Lock light
 - Keyboard battery level and name
 - Remap fn, control, option and command (left and right separately) to Ctrl, Alt, Win or Fn
+- Settings are saved in the dongle's flash memory: they work on any computer, with no software
+  running, and stay through firmware updates and re-pairing
 - Top row as media keys or F1–F12 (Fn+Esc switches), Eject key as Eject or Delete
 - Fn shortcuts: Home/End/Page Up/Page Down, Delete, Insert
 - Settings page that runs in Chrome or Edge (no install):
