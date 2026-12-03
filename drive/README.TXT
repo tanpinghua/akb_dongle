@@ -20,11 +20,12 @@ CHANGE SETTINGS
   Settings are saved in the dongle and work on any computer.
 
 BUTTON ON THE DONGLE (BOOTSEL)
-  Hold 2-8 s, LED turns on, release ........ show / hide this drive
-  Hold 8 s or more, LED blinks, release .... pair a new keyboard
+  Hold 8 s or more, LED blinks fast, release .... unpair the keyboard;
+                                                  the dongle then looks
+                                                  for a new one
 
-  To hide this drive you can also eject it. While no keyboard is
-  paired, this drive is shown automatically when the dongle starts.
+  This drive is shown when the dongle starts while no keyboard is
+  paired. Eject it to hide it. Later, use the online page above.
 
 PAIR A KEYBOARD
   Easiest: in "AKB Dongle Settings.html", section 2, click "Pair keyboard"
@@ -36,8 +37,9 @@ PAIR A KEYBOARD
   3. Dongle LED on = connected. Afterwards just press a key on the
      keyboard to wake it up and it reconnects.
 
-  To use the keyboard with another computer, click "Unpair keyboard"
-  in the settings page first.
+  To use the keyboard with another computer: click "Unpair keyboard"
+  in the settings page (or hold the dongle button 8 s), then unplug
+  the dongle before pairing the keyboard elsewhere.
 
 DONGLE LED
   fast blink ....................... searching for a keyboard

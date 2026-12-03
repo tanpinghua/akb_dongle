@@ -712,17 +712,17 @@ void bt_keyboard_unpair(void) {
     printf("Unpairing: forgetting all keyboards.\n");
     gap_delete_all_link_keys();
     have_keyboard = false;
-    pairing = false;
     reconnect_left = 0;
     battery_percent = -1;
     keyboard_name[0] = 0;
-    btstack_run_loop_remove_timer(&timer);
-    if (state == ST_INQUIRY) {
-        gap_inquiry_stop();            // INQUIRY_COMPLETE -> idle
-    } else if (state == ST_CONNECTED || state == ST_CONNECTING) {
-        hid_host_disconnect(hid_cid);  // CONNECTION_CLOSED -> idle, nothing to reconnect to
-    }
-    printf("No keyboard paired. Use pair (or hold the dongle button 8 s) to pair one.\n");
+    // No keyboard paired -> look for one, like a new dongle (no time limit)
+    pairing = true;
+    printf("Pairing mode: hold the keyboard's power button until its LED blinks.\n");
+    if (state == ST_CONNECTED || state == ST_CONNECTING) {
+        hid_host_disconnect(hid_cid);  // CONNECTION_CLOSED -> next_action() -> inquiry
+    } else if (state == ST_IDLE) {
+        schedule(10);
+    }                                  // ST_INQUIRY: already searching
 }
 
 void bt_keyboard_toggle_raw_log(void) {

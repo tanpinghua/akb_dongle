@@ -9,7 +9,7 @@ Usage:
   python dongle_config.py mac-layout          special keys back to the Apple defaults
   python dongle_config.py reset               all settings back to default
   python dongle_config.py pair                pair a new keyboard
-  python dongle_config.py unpair              forget the keyboard and disconnect it
+  python dongle_config.py unpair              forget the keyboard, then look for a new one
   add --port COM5 (Windows) or --port /dev/ttyACM0 (Linux) if auto-detect fails
 
 Settings (NAME VALUE):
@@ -395,7 +395,7 @@ def menu(d):
         print()
         print("  r  Reset all settings to default")
         print("  p  Pair a new keyboard")
-        print("  u  Unpair the keyboard (forget it and disconnect)")
+        print("  u  Unpair the keyboard (the dongle then looks for a new one)")
         print("  q  Quit")
         try:
             choice = input("Choose: ").strip().lower()
@@ -411,7 +411,8 @@ def menu(d):
             elif choice == "u":
                 if input("  Unpair the keyboard? [y/N] ").strip().lower() == "y":
                     d.unpair()
-                    print("Unpaired. Use p to pair a keyboard again.")
+                    print("Unpaired. The dongle is looking for a keyboard: hold the keyboard's power button")
+                    print("until its light blinks, then type 0000 and Enter on it when asked.")
             elif choice == "p":
                 d.pair()
                 print("Pairing: hold the keyboard's power button until its light blinks; when the dongle's")
@@ -458,7 +459,7 @@ def main():
             print("Pairing mode started.")
         elif a.command == "unpair":
             d.unpair()
-            print("Keyboard unpaired.")
+            print("Keyboard unpaired; the dongle is looking for a keyboard to pair.")
         sta, cfg = d.status()
         print_status(sta)
         print_settings(cfg)

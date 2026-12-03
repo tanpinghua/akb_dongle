@@ -11,9 +11,10 @@
 // Priority: button > pairing > settings tool > USB drive > keyboard status.
 //
 // BOOTSEL button (action happens on release; the LED shows what you'll get):
-//   hold 2-8 s  (LED on)          show / hide the USB drive with the config tools
-//                                 (shown automatically at power-up while no keyboard is paired)
-//   hold >= 8 s (LED fast blink)  pair a new keyboard
+//   hold >= 8 s (LED fast blink)  unpair the keyboard; the dongle then looks for a new one
+//
+// No keyboard paired: the dongle searches for one, and at power-up it also shows its USB drive
+// with the settings page (for first-time setup). The settings page is also online.
 //
 // USB serial console (any baud except 1200): line commands, see console.h.
 // Settings are changed with scripts/dongle_config.py (Windows + Linux).
@@ -32,8 +33,7 @@
 #include "keymap.h"
 #include "usb_hid.h"
 
-#define HOLD_DRIVE_MS 2000
-#define HOLD_PAIR_MS  8000
+#define HOLD_UNPAIR_MS 8000
 #define KEY_BLINK_MS  60     // LED goes off this long on each key press while connected
 
 // --- BOOTSEL button (shares the flash chip-select pin, so this must run from RAM) ---
@@ -80,10 +80,8 @@ static void button_task(void) {
         uint32_t held = now - pressed_since;
         pressed_since = 0;
         held_ms = 0;
-        if (held >= HOLD_PAIR_MS) {
-            bt_keyboard_start_pairing();
-        } else if (held >= HOLD_DRIVE_MS) {
-            usb_set_drive_mode(!usb_drive_mode());
+        if (held >= HOLD_UNPAIR_MS) {
+            bt_keyboard_unpair();   // forgets the keyboard and starts looking for a new one
         }
     }
 }
@@ -106,10 +104,8 @@ static void led_task(void) {
         blink_until = t + KEY_BLINK_MS;
     }
 
-    if (held_ms >= HOLD_PAIR_MS) {
-        want = (t / 100) % 2;                       // release now -> pairing
-    } else if (held_ms >= HOLD_DRIVE_MS) {
-        want = true;                                // release now -> show/hide drive
+    if (held_ms >= HOLD_UNPAIR_MS) {
+        want = (t / 100) % 2;                       // release now -> unpair
     } else if (held_ms > 0) {
         want = false;                               // keep holding...
     } else if (!pairing_now && usb_console_open()) {

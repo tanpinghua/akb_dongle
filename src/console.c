@@ -28,7 +28,7 @@ static void print_help(void) {
            "  set eject eject|delete   what the Eject key sends\n"
            "  reset                  settings back to defaults\n"
            "  pair                   pair a new keyboard (old one kept until a new one connects)\n"
-           "  unpair                 forget the keyboard and disconnect it\n"
+           "  unpair                 forget the keyboard, then look for a new one\n"
            "  drive [on|off]         show/hide the USB drive with the config tools\n"
            "  raw                    toggle raw report log\n"
            "  boot                   reboot into the UF2 bootloader\n");

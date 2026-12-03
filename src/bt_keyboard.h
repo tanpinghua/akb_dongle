@@ -21,8 +21,8 @@ bt_kb_status_t bt_keyboard_status(void);
 // Look for a new keyboard (the old pairing is kept until a new one succeeds).
 void bt_keyboard_start_pairing(void);
 
-// Forget all paired keyboards and disconnect. Does not start pairing (so the keyboard
-// can be paired with another computer without the dongle taking it back).
+// Forget all paired keyboards, disconnect, and look for a new keyboard (pairing mode
+// without time limit, as with no keyboard paired at all).
 void bt_keyboard_unpair(void);
 
 // Push PC keyboard LEDs (USB bitmap: NumLock=bit0, CapsLock=bit1, ...) to the keyboard.
