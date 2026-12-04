@@ -16,7 +16,8 @@ computers, while it stays the USB keyboard of the computer it is plugged into.
   lists the dongle with its own number). Or on the keyboard: hold **Fn + the number for 3 s**
   (also to pair a device again), or press Fn + a free number. While pairing, Fn + any number
   stops it (the same number again keeps the device it had). To move a device to another number,
-  start pairing for that number and connect to the dongle from the device.
+  start pairing for that number and connect to the dongle from the device. When a device forgets
+  the dongle, the dongle forgets it too and starts pairing for its number.
 - Powered from a charger instead of a computer, the dongle types on the first Bluetooth device.
 - Unpairing the keyboard keeps the Bluetooth devices, and the other way round.
 

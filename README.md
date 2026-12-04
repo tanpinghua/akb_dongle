@@ -119,6 +119,9 @@ within 2 minutes, the old one stays). The dongle connects to a device only when 
 to it. If the device you switch to is off or out of range,
 typing stays on it and the dongle keeps trying (every 10 s) until it is back.
 **Unpair** forgets a device; remove "AKB Dongle (BT2)" (or 3, 4) from that device's Bluetooth list too.
+The other way round works too: when a device removes ("forgets") the dongle, the dongle forgets
+that device and starts pairing for its number (LED blinks fast, 2 minutes). It notices at once
+if the device is connected and tells it, otherwise the next time it connects to that device.
 Unpairing the keyboard (BOOTSEL 8 s) keeps the Bluetooth devices.
 
 Powered from a phone charger instead of a computer, the dongle sends typing to the first

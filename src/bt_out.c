@@ -326,7 +326,7 @@ bt_demux_side_t bt_demux_side_for(const bd_addr_t addr) {
     return BT_DEMUX_KEYBOARD;
 }
 
-static void forget(host_t *h, bool drop_link_key) {
+static void forget(host_t *h, bool drop_link_key, bool keep_target) {
     if (h->hid_cid) hidm_disconnect(h->hid_cid);
     if (drop_link_key) gap_drop_link_key_for_bd_addr(h->addr);
     clear_queue(h);
@@ -335,7 +335,16 @@ static void forget(host_t *h, bool drop_link_key) {
     h->connected = false;
     h->name[0] = 0;
     store_host(h);
-    out_device_gone(dev_of(h));
+    if (!keep_target) out_device_gone(dev_of(h));
+}
+
+// Device h removed the dongle from its Bluetooth list: forget it too and wait for a device
+// to pair as that number (typing stays where it is)
+static void device_forgot_us(host_t *h, const char *how) {
+    int dev = dev_of(h);
+    printf("Bluetooth device %d %s: forgetting it.\n", dev, how);
+    forget(h, true, true);
+    bt_out_start_pairing(dev);
 }
 
 void bt_out_unpair(int dev) {
@@ -344,7 +353,7 @@ void bt_out_unpair(int dev) {
     host_t *h = host(dev);
     if (!h->paired) return;
     printf("Forgetting Bluetooth device %d: %s\n", dev, bd_addr_to_str(h->addr));
-    forget(h, true);
+    forget(h, true, false);
 }
 
 // --- connection -------------------------------------------------------------------------
@@ -411,7 +420,7 @@ static host_t *take_paired_device(const bd_addr_t addr, uint16_t cid) {
         memcpy(name, before->name, sizeof(name));
         if (before->hid_cid == cid) before->hid_cid = 0;
         before->connected = false;
-        forget(before, false);
+        forget(before, false, false);
     }
     if (h->paired && bd_addr_cmp(h->addr, addr) != 0) {
         printf("Forgetting previous Bluetooth device %d: %s\n", pairing_dev, bd_addr_to_str(h->addr));
@@ -447,6 +456,8 @@ static void on_connection_opened(const uint8_t *packet) {
             h->failed = true;
             h->failed_at_ms = btstack_run_loop_get_time_ms();
             clear_queue(h);
+            // It answered but no longer has the pairing: it removed the dongle from its list
+            if (status == L2CAP_CONNECTION_PIN_OR_LINK_KEY_MISSING) device_forgot_us(h, "no longer has the pairing");
         }
         return;
     }
@@ -487,6 +498,10 @@ static void hid_event(const uint8_t *packet) {
     switch (hci_event_hid_meta_get_subevent_code(packet)) {
         case HID_SUBEVENT_CONNECTION_OPENED:
             on_connection_opened(packet);
+            break;
+        case HID_SUBEVENT_VIRTUAL_CABLE_UNPLUG:   // the device removed us ("forget")
+            h = host_for_cid(hid_subevent_virtual_cable_unplug_get_hid_cid(packet));
+            if (h) device_forgot_us(h, "removed the dongle (unplug)");
             break;
         case HID_SUBEVENT_CONNECTION_CLOSED:
             cid = hid_subevent_connection_closed_get_hid_cid(packet);
@@ -569,7 +584,7 @@ void bt_out_init(void) {
     hid_sdp_record_t params = {
         .hid_device_subclass = 0x2540,     // keyboard
         .hid_country_code = 33,            // US
-        .hid_virtual_cable = 0,
+        .hid_virtual_cable = 1,            // the device tells us when it removes us ("forget")
         .hid_remote_wake = 1,
         .hid_reconnect_initiate = 1,
         .hid_normally_connectable = true,
