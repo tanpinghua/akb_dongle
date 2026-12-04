@@ -173,7 +173,7 @@
                       14% { background: var(--off); } 20% { background: var(--on); } 24% { background: var(--off); } }
   @media (prefers-reduced-motion: reduce) { .ld[class*=" a-"] { animation-duration: 0s; } }
   footer { color: var(--muted); font-size: 12px; text-align: center; margin-top: 8px; line-height: 1.7; }
-  footer a { color: var(--accent); }
+  footer a, .hint a { color: var(--accent); }
   .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; color: var(--muted); font-size: 12px; margin-top: 12px; }
 </style>
 </head>
@@ -251,17 +251,11 @@
 
   <section class="card off" id="btSec">
     <div class="sec-head"><span class="num">4</span><h2>Bluetooth devices</h2></div>
-    <p class="hint">The dongle can also be a Bluetooth keyboard for up to three more devices: computers, tablets or phones.
-      <b>Fn+1</b> types on the USB computer, <b>Fn+2</b>, <b>Fn+3</b> and <b>Fn+4</b> on Bluetooth device 2, 3 and 4
-      (Fn is the key set to Fn in section 3). The dongle connects to the device you switch to (1&ndash;3 s; what you type
-      meanwhile arrives once it is connected) and disconnects from the others, so their own on-screen keyboards work.
-      To pair a device as number 2, 3 or 4: click <b>Pair</b> below, press Fn + that number if it has no device yet, or
-      <b>hold</b> Fn + the number for 3 seconds (to pair again, or pair another device there). Then add a Bluetooth keyboard on
-      the device and choose <b>AKB Dongle (BT2)</b> (BT3, BT4) within 2 minutes; that name tells each device its number.
-      While pairing, Fn + any number stops it (the same number again keeps the device it had). To move a device to this
-      number (say from 3 to 2), start pairing for 2 and connect to the dongle from that device's Bluetooth list.
-      When a device forgets the dongle, the dongle forgets it too and starts pairing for its number.
-      Plugged into a charger instead of a computer, the dongle types on the first Bluetooth device.</p>
+    <p class="hint">Use the dongle as a Bluetooth keyboard for up to three more devices (phones, tablets, computers):
+      <b>Fn+1</b> types on the USB computer, <b>Fn+2</b>, <b>Fn+3</b> and <b>Fn+4</b> on Bluetooth device 2, 3 and 4.<br>
+      <b>To pair:</b> hold Fn + the number for 3 s (or click <b>Pair</b>), then on the device add a Bluetooth keyboard and
+      choose <b>AKB Dongle (BT2)</b> (BT3, BT4). Fn + any number cancels.
+      <a href="https://github.com/tanpinghua/akb_dongle#more-devices-over-bluetooth" target="_blank" rel="noopener">More</a></p>
     <div class="status">
       <span class="dot" id="btDot"></span>
       <span class="grow" id="btText">Connect to the dongle first (section 1)</span>
