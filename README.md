@@ -75,8 +75,9 @@ On Linux, Chrome can only open the dongle if your user is in the `dialout` group
 ## More devices over Bluetooth
 
 The dongle can also be a Bluetooth keyboard (with media keys) for up to three more devices:
-tablets, phones or other computers. The Apple keyboard stays connected to the dongle and the
-dongle stays connected to all of them, so switching is instant:
+tablets, phones or other computers. The Apple keyboard stays connected to the dongle; the
+dongle connects to the device you switch to (1–3 s; what you type meanwhile arrives once it is
+connected) and disconnects from the others 3 s later, so their own on-screen keyboards work:
 
 | Shortcut | Types on | Dongle LED |
 |---|---|---|
@@ -103,9 +104,9 @@ that number either way; press its Fn + number again to restart pairing, or anoth
 switch away (which stops the pairing).
 
 **Replace** pairs a new device under that number and forgets the old one (if none pairs
-within 2 minutes, the old one stays). After a restart the dongle connects to its devices by
-itself, after the keyboard. If the device you switch to is off or out of range, typing stays
-on it and the dongle keeps trying (every 10 s) until it is back.
+within 2 minutes, the old one stays). The dongle connects to a device only when you switch
+to it. If the device you switch to is off or out of range,
+typing stays on it and the dongle keeps trying (every 10 s) until it is back.
 **Unpair** forgets a device; remove "AKB Dongle" from that device's Bluetooth list too.
 Unpairing the keyboard (BOOTSEL 8 s) keeps the Bluetooth devices.
 

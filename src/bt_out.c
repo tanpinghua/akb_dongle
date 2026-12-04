@@ -14,11 +14,10 @@
 
 #define NDEV                    (BT_OUT_LAST - BT_OUT_FIRST + 1)
 #define TLV_TAG_HOST            0x42544831u   // 'BTH1', 'BTH2', 'BTH3': address of device 2, 3, 4
+#define TLV_TAG_NAME            0x42544e31u   // 'BTN1', 'BTN2', 'BTN3': its Bluetooth name
 #define PAIRING_TIMEOUT_MS      (120 * 1000)
-#define CONNECT_RETRY_MS        5000          // don't page a device more often than this
-#define FIRST_CONNECT_DELAY_MS  3000          // after power-up, let the keyboard reconnect first
-#define NEXT_CONNECT_DELAY_MS   500           // start-up: between connecting one device and the next
-#define KEYBOARD_WAIT_MS        30000         // start-up: wait at most this long for the keyboard
+#define CONNECT_RETRY_MS        10000         // after a failed connection (or the device hung up): wait
+#define PENDING_MAX_MS          6000          // keys typed while connecting: send if not older than this
 
 #define REPORT_ID_KEYBOARD      1
 #define REPORT_ID_CONSUMER      2
@@ -50,16 +49,16 @@ static uint8_t hid_service_buffer[300];
 static uint8_t device_id_service_buffer[100];
 static btstack_packet_callback_registration_t hci_event_callback_registration;
 static btstack_timer_source_t pairing_timer;
-static btstack_timer_source_t connect_timer;
 
 // Reports waiting for the radio. A quick press + release must not collapse into nothing,
 // so every change is queued (like the USB side).
 typedef struct {
+    uint32_t t;                 // when it was typed
     uint8_t id;
     uint8_t len;
     uint8_t data[8];
 } report_t;
-#define QUEUE_LEN 32
+#define QUEUE_LEN 64            // also holds what is typed while the device connects
 
 typedef struct {
     bool paired;
@@ -67,10 +66,11 @@ typedef struct {
     char name[41];
     uint16_t hid_cid;           // 0 = no connection (being) set up
     bool connected;
+    bool disconnecting;         // we hung up, waiting for the "closed" event
     uint32_t connected_at_ms;
-    uint32_t last_connect_ms;
-    bool tried_connect;
-    bool connect_at_start;      // start-up: still to be connected
+    uint32_t activity_ms;       // connected or last report sent
+    bool failed;                // last connection failed or the device hung up...
+    uint32_t failed_at_ms;      // ...at this time
     uint8_t leds;
     report_t queue[QUEUE_LEN];
     uint8_t q_head, q_tail;     // head == tail -> empty
@@ -121,7 +121,19 @@ static void load_hosts(void) {
     if (!tlv) return;
     for (int i = 0; i < NDEV; i++) {
         hosts[i].paired = tlv->get_tag(ctx, TLV_TAG_HOST + i, hosts[i].addr, sizeof(bd_addr_t)) == (int)sizeof(bd_addr_t);
+        int n = hosts[i].paired ? tlv->get_tag(ctx, TLV_TAG_NAME + i, (uint8_t *)hosts[i].name, sizeof(hosts[i].name) - 1) : 0;
+        hosts[i].name[n > 0 ? n : 0] = 0;
     }
+}
+
+static void store_name(const host_t *h) {
+    const btstack_tlv_t *tlv;
+    void *ctx;
+    btstack_tlv_get_instance(&tlv, &ctx);
+    if (!tlv) return;
+    uint32_t tag = TLV_TAG_NAME + (uint32_t)(h - hosts);
+    if (h->paired && h->name[0]) tlv->store_tag(ctx, tag, (const uint8_t *)h->name, (uint32_t)strlen(h->name));
+    else tlv->delete_tag(ctx, tag);
 }
 
 static void store_host(const host_t *h) {
@@ -132,13 +144,17 @@ static void store_host(const host_t *h) {
     uint32_t tag = TLV_TAG_HOST + (uint32_t)(h - hosts);
     if (h->paired) tlv->store_tag(ctx, tag, h->addr, sizeof(bd_addr_t));
     else tlv->delete_tag(ctx, tag);
+    store_name(h);
 }
 
 // --- report queue -----------------------------------------------------------------------
 
+static void clear_queue(host_t *h);
+
 static void push(host_t *h, uint8_t id, const uint8_t *data, uint8_t len) {
     uint8_t next = (uint8_t)((h->q_head + 1) % QUEUE_LEN);
     if (next == h->q_tail) h->q_tail = (uint8_t)((h->q_tail + 1) % QUEUE_LEN);   // full: drop the oldest
+    h->queue[h->q_head].t = btstack_run_loop_get_time_ms();
     h->queue[h->q_head].id = id;
     h->queue[h->q_head].len = len;
     memcpy(h->queue[h->q_head].data, data, len);
@@ -154,6 +170,7 @@ static void send_next(host_t *h) {
     msg[1] = r->id;
     memcpy(&msg[2], r->data, r->len);
     hidm_send_interrupt_message(h->hid_cid, msg, (uint16_t)(2 + r->len));
+    h->activity_ms = btstack_run_loop_get_time_ms();
     h->q_tail = (uint8_t)((h->q_tail + 1) % QUEUE_LEN);
     if (h->q_tail != h->q_head) hidm_request_can_send_now_event(h->hid_cid);
 }
@@ -176,15 +193,15 @@ void bt_out_keyboard(int dev, uint8_t modifiers, const uint8_t keys[6]) {
     h->kbd_state[1] = 0;
     memcpy(&h->kbd_state[2], keys, 6);
     if (memcmp(h->kbd_state, h->kbd_sent, sizeof(h->kbd_sent)) == 0) return;
-    if (h->connected) {
-        push_keyboard_state(h);
-    } else {
-        // Not connected: drop it, but a key press (re)connects, like a real keyboard
-        bool pressed = modifiers & (uint8_t)~h->kbd_sent[0];
-        for (int i = 0; i < 6 && !pressed; i++) pressed = keys[i] != 0;
+    if (!h->paired) {   // no device yet: nowhere to send it
         memcpy(h->kbd_sent, h->kbd_state, sizeof(h->kbd_sent));
-        if (pressed) bt_out_connect(dev);
+        return;
     }
+    // Not connected: keep it for when the device connects, and a key press connects
+    bool pressed = modifiers & (uint8_t)~h->kbd_sent[0];
+    for (int i = 0; i < 6 && !pressed; i++) pressed = keys[i] != 0;
+    push_keyboard_state(h);
+    if (!h->connected && pressed) bt_out_connect(dev, false);
 }
 
 void bt_out_consumer(int dev, uint16_t usage) {
@@ -192,12 +209,12 @@ void bt_out_consumer(int dev, uint16_t usage) {
     host_t *h = host(dev);
     h->cons_state = usage;
     if (usage == h->cons_sent) return;
-    if (h->connected) {
-        push_consumer_state(h);
-    } else {
+    if (!h->paired) {
         h->cons_sent = usage;
-        if (usage) bt_out_connect(dev);
+        return;
     }
+    push_consumer_state(h);
+    if (!h->connected && usage) bt_out_connect(dev, false);
 }
 
 uint8_t bt_out_leds(int dev) {
@@ -296,6 +313,7 @@ bt_demux_side_t bt_demux_side_for(const bd_addr_t addr) {
 static void forget(host_t *h, bool drop_link_key) {
     if (h->hid_cid) hidm_disconnect(h->hid_cid);
     if (drop_link_key) gap_drop_link_key_for_bd_addr(h->addr);
+    clear_queue(h);
     h->paired = false;
     h->hid_cid = 0;
     h->connected = false;
@@ -315,14 +333,12 @@ void bt_out_unpair(int dev) {
 
 // --- connection -------------------------------------------------------------------------
 
-void bt_out_connect(int dev) {
+void bt_out_connect(int dev, bool now) {
     if (!bt_out_valid(dev)) return;
     host_t *h = host(dev);
     if (!h->paired || h->hid_cid) return;
-    uint32_t now = btstack_run_loop_get_time_ms();
-    if (h->tried_connect && now - h->last_connect_ms < CONNECT_RETRY_MS) return;
-    h->tried_connect = true;
-    h->last_connect_ms = now;
+    uint32_t t = btstack_run_loop_get_time_ms();
+    if (!now && h->failed && t - h->failed_at_ms < CONNECT_RETRY_MS) return;
     bd_addr_t a;
     bd_addr_copy(a, h->addr);
     uint8_t status = hidm_connect(a, &h->hid_cid);
@@ -331,39 +347,27 @@ void bt_out_connect(int dev) {
     } else {
         printf("Bluetooth device %d: connect failed (0x%02x)\n", dev, status);
         h->hid_cid = 0;
+        h->failed = true;
+        h->failed_at_ms = t;
     }
 }
 
-static void connect_next_later(void);
-
-// Start-up: connect the paired devices one after the other, once the keyboard is
-// connected (or gave up): the radio pages one device at a time, so the keyboard first
-static void connect_timer_handler(btstack_timer_source_t *ts) {
-    (void)ts;
-    bt_kb_status_t kb = bt_keyboard_status();
-    if ((kb == BT_KB_OFF || kb == BT_KB_CONNECTING) && btstack_run_loop_get_time_ms() < KEYBOARD_WAIT_MS) {
-        connect_next_later();
-        return;
-    }
-    for (int i = 0; i < NDEV; i++) {
-        host_t *h = &hosts[i];
-        if (!h->connect_at_start) continue;
-        h->connect_at_start = false;
-        if (!h->paired || h->hid_cid) continue;
-        bt_out_connect(dev_of(h));
-        if (h->hid_cid) return;   // the next one when this one is done (connection_done)
-    }
+void bt_out_disconnect(int dev) {
+    if (!bt_out_valid(dev)) return;
+    host_t *h = host(dev);
+    if (!h->hid_cid || h->disconnecting) return;
+    printf("Disconnecting Bluetooth device %d (not in use)\n", dev);
+    h->disconnecting = true;
+    hidm_disconnect(h->hid_cid);
 }
 
-static void connect_next_later(void) {
-    for (int i = 0; i < NDEV; i++) {
-        if (!hosts[i].connect_at_start) continue;
-        btstack_run_loop_remove_timer(&connect_timer);
-        btstack_run_loop_set_timer_handler(&connect_timer, connect_timer_handler);
-        btstack_run_loop_set_timer(&connect_timer, NEXT_CONNECT_DELAY_MS);
-        btstack_run_loop_add_timer(&connect_timer);
-        return;
-    }
+uint32_t bt_out_ms_since_activity(int dev) {
+    if (!bt_out_valid(dev)) return 0;
+    return btstack_run_loop_get_time_ms() - host(dev)->activity_ms;
+}
+
+static void clear_queue(host_t *h) {
+    h->q_head = h->q_tail = 0;
 }
 
 static void set_host_name(host_t *h, const char *name) {
@@ -421,8 +425,12 @@ static void on_connection_opened(const uint8_t *packet) {
         host_t *h = host_for_cid(cid);
         printf("Bluetooth device %d %s: connection failed (0x%02x)%s\n", h ? dev_of(h) : 0, bd_addr_to_str(addr),
                status, status == ERROR_CODE_PAGE_TIMEOUT ? " - device off or out of range" : "");
-        if (h) h->hid_cid = 0;
-        connect_next_later();
+        if (h) {
+            h->hid_cid = 0;
+            h->failed = true;
+            h->failed_at_ms = btstack_run_loop_get_time_ms();
+            clear_queue(h);
+        }
         return;
     }
     host_t *h = host_for_addr(addr);
@@ -438,15 +446,18 @@ static void on_connection_opened(const uint8_t *packet) {
     if (h->hid_cid && h->hid_cid != cid) hidm_disconnect(h->hid_cid);   // keep one connection per device
     h->hid_cid = cid;
     h->connected = true;
-    h->connected_at_ms = btstack_run_loop_get_time_ms();
+    h->disconnecting = false;
+    h->failed = false;
+    h->connected_at_ms = h->activity_ms = btstack_run_loop_get_time_ms();
     printf("Bluetooth device %d connected: %s\n", dev_of(h), bd_addr_to_str(addr));
-    if (!h->name[0]) gap_remote_name_request(h->addr, 1, 0);
+    gap_remote_name_request(h->addr, 1, 0);
 
-    // Start from the current state
-    h->q_head = h->q_tail = 0;
+    // Send what was typed while connecting (not if it was long ago), then the current state
+    while (h->q_tail != h->q_head && h->connected_at_ms - h->queue[h->q_tail].t > PENDING_MAX_MS) {
+        h->q_tail = (uint8_t)((h->q_tail + 1) % QUEUE_LEN);
+    }
     push_keyboard_state(h);
     push_consumer_state(h);
-    connect_next_later();
 }
 
 static void hid_event(const uint8_t *packet) {
@@ -461,8 +472,14 @@ static void hid_event(const uint8_t *packet) {
             h = host_for_cid(cid);
             if (!h) break;
             printf("Bluetooth device %d disconnected\n", dev_of(h));
+            if (!h->disconnecting) {   // the device hung up: don't call it straight back
+                h->failed = true;
+                h->failed_at_ms = btstack_run_loop_get_time_ms();
+            }
             h->hid_cid = 0;
             h->connected = false;
+            h->disconnecting = false;
+            clear_queue(h);
             break;
         case HID_SUBEVENT_CAN_SEND_NOW:
             h = host_for_cid(hid_subevent_can_send_now_get_hid_cid(packet));
@@ -482,21 +499,20 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packe
     switch (hci_event_packet_get_type(packet)) {
         case BTSTACK_EVENT_STATE:
             if (btstack_event_state_get_state(packet) != HCI_STATE_WORKING) break;
-            for (int i = 0; i < NDEV; i++) {
+            for (int i = 0; i < NDEV; i++) {   // they connect when typing goes to them
                 if (!hosts[i].paired) continue;
                 printf("Paired Bluetooth device %d: %s\n", dev_of(&hosts[i]), bd_addr_to_str(hosts[i].addr));
-                hosts[i].connect_at_start = true;
             }
-            btstack_run_loop_set_timer_handler(&connect_timer, connect_timer_handler);
-            btstack_run_loop_set_timer(&connect_timer, FIRST_CONNECT_DELAY_MS);
-            btstack_run_loop_add_timer(&connect_timer);
             break;
         case HCI_EVENT_REMOTE_NAME_REQUEST_COMPLETE:
             hci_event_remote_name_request_complete_get_bd_addr(packet, addr);
             h = host_for_addr(addr);
             if (h && hci_event_remote_name_request_complete_get_status(packet) == ERROR_CODE_SUCCESS) {
+                char before[sizeof(h->name)];
+                memcpy(before, h->name, sizeof(before));
                 set_host_name(h, hci_event_remote_name_request_complete_get_remote_name(packet));
                 printf("Bluetooth device %d name: %s\n", dev_of(h), h->name);
+                if (strcmp(before, h->name) != 0) store_name(h);   // flash only when it changed
             }
             break;
         case GAP_EVENT_PAIRING_COMPLETE:

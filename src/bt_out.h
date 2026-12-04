@@ -8,8 +8,9 @@
 // The dongle as a Bluetooth keyboard (+ media keys) for up to three more devices:
 // computers, tablets or phones paired over Bluetooth, while the Apple keyboard stays
 // connected to the dongle. They are numbered like their shortcuts: devices 2, 3 and 4
-// (Fn+2..Fn+4; Fn+1 is the USB computer). All paired devices stay connected; keys go to
-// the one selected in output.h. Pairing a device for a number replaces the device there.
+// (Fn+2..Fn+4; Fn+1 is the USB computer). Keys go to the one selected in output.h, which
+// connects it when selected and disconnects the others (so their on-screen keyboards
+// work). Pairing a device for a number replaces the device there.
 
 #define BT_OUT_FIRST 2
 #define BT_OUT_LAST  4
@@ -40,10 +41,16 @@ void bt_out_stop_pairing(void);
 bool bt_out_accepts_pairing(const bd_addr_t addr);
 // Forget device dev and disconnect it.
 void bt_out_unpair(int dev);
-// Connect to device dev if not connected (no-op if busy or tried a moment ago).
-void bt_out_connect(int dev);
+// Connect to device dev if not connected. now = false: not within 10 s after a failed
+// connection (or after the device hung up).
+void bt_out_connect(int dev, bool now);
+// Hang up on device dev (it stays paired).
+void bt_out_disconnect(int dev);
+// Milliseconds since device dev connected or was last sent a key.
+uint32_t bt_out_ms_since_activity(int dev);
 
-// Key state for device dev (sent when connected; a key press also starts a connection).
+// Key state for device dev (while it connects, kept and sent once it is connected; a key
+// press also starts a connection).
 void bt_out_keyboard(int dev, uint8_t modifiers, const uint8_t keys[6]);
 void bt_out_consumer(int dev, uint16_t usage);
 // Caps Lock etc. as set by device dev (USB bitmap: NumLock=bit0, CapsLock=bit1, ...).

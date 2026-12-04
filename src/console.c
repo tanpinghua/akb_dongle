@@ -123,7 +123,7 @@ static void execute(char *cmd) {
         } else if (!strcasecmp(argv[1], "unpair")) {
             bt_out_unpair(dev);
         } else if (!strcasecmp(argv[1], "connect")) {
-            bt_out_connect(dev);
+            bt_out_connect(dev, true);
         } else {
             printf("ERR usage: host pair|unpair|connect N (N = 2, 3 or 4)\n");
             return;

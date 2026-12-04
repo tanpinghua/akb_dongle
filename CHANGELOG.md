@@ -6,7 +6,9 @@
 keyboard (with media keys) for up to three more devices, such as tablets, phones or other
 computers, while it stays the USB keyboard of the computer it is plugged into.
 - **Fn+1** types on the USB computer, **Fn+2**, **Fn+3** and **Fn+4** on Bluetooth device 2, 3
-  and 4. All stay connected, so switching is instant; the dongle LED blinks 1–4 times.
+  and 4; the dongle LED blinks 1–4 times. The dongle connects to the device you switch to
+  (what you type meanwhile arrives once it is connected) and disconnects from the others, so
+  their own on-screen keyboards work.
 - Key remapping and the Caps Lock light follow the device you type on.
 - Pair them in the [settings page](https://tanpinghua.github.io/akb_dongle/), section
   **4 Bluetooth devices** (or `dongle_config.py host-pair 2`): on the device, add a Bluetooth

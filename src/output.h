@@ -34,7 +34,8 @@ void out_bt_leds_changed(int dev, uint8_t leds);
 // Call from the main loop. A few seconds after start-up, if no computer has set up the
 // USB port (the dongle runs from a charger) and a Bluetooth device is paired, typing
 // goes to the first paired Bluetooth device. While typing goes to a paired Bluetooth device
-// that isn't connected, it tries to connect every 10 s.
+// that isn't connected, it keeps connecting (every 10 s after a failure); the other
+// Bluetooth devices are disconnected 3 s after their last key and the last switch.
 void out_task(void);
 
 #endif

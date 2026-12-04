@@ -101,6 +101,7 @@
   .cap .dev { position: absolute; bottom: calc(var(--u) * .06); right: calc(var(--u) * .07);
          font-size: calc(var(--u) * .16); font-weight: 600; padding: 0 calc(var(--u) * .05); border-radius: 3px;
          background: var(--line); color: var(--muted); }
+  .cap .dev.bt { background: var(--accent); color: var(--accent-text); }
   .key.target .cap .dev { background: var(--ok); color: #fff; }
   .inner.nodev .cap .dev { display: none; }   /* firmware 1.0: no Fn+1..Fn+4 */
   /* section 4: where typing goes, and the Bluetooth devices */
@@ -251,9 +252,9 @@
   <section class="card off" id="btSec">
     <div class="sec-head"><span class="num">4</span><h2>Bluetooth devices</h2></div>
     <p class="hint">The dongle can also be a Bluetooth keyboard for up to three more devices: computers, tablets or phones.
-      The keyboard stays connected to the dongle and the dongle to all of them, so switching is instant:
       <b>Fn+1</b> types on the USB computer, <b>Fn+2</b>, <b>Fn+3</b> and <b>Fn+4</b> on Bluetooth device 2, 3 and 4
-      (Fn is the key set to Fn in section 3). Fn + a number with no device yet goes into pairing mode for it: add a
+      (Fn is the key set to Fn in section 3). The dongle connects to the device you switch to (1&ndash;3 s; what you type
+      meanwhile arrives once it is connected) and disconnects from the others, so their own on-screen keyboards work. Fn + a number with no device yet goes into pairing mode for it: add a
       Bluetooth keyboard on the device and choose <b>AKB Dongle</b> within 2 minutes (Fn + the number again restarts it).
       Plugged into a charger instead of a computer, the dongle types on the first Bluetooth device.</p>
     <div class="status">
@@ -312,7 +313,7 @@ const DEVS = [2, 3, 4];   // Bluetooth device numbers (Fn+2..Fn+4)
 const DEV_STATE = {
   none: ["", ""],
   pairing: ["Waiting: on the device, add a Bluetooth keyboard and choose \u201cAKB Dongle\u201d", "warn"],
-  idle: ["Not connected \u2013 connects when you type on it", "warn"],
+  idle: ["Paired \u2013 connects when you switch to it", ""],
   connecting: ["Connecting\u2026", "warn"],
   connected: ["Connected", "ok"],
 };
@@ -391,7 +392,7 @@ function drawKeyboard() {
       const n = Number(k.t);
       if (n >= 1 && n <= 4) {   // Fn+1..Fn+4 choose the device
         k.dev = n;
-        cap.insertAdjacentHTML("beforeend", `<span class="dev">${n === 1 ? "USB" : "BT" + n}</span>`);
+        cap.insertAdjacentHTML("beforeend", n === 1 ? '<span class="dev">USB</span>' : `<span class="dev bt">BT${n}</span>`);
         el.title = n === 1 ? "Fn+1: type on the USB computer" : `Fn+${n}: type on Bluetooth device ${n} (section 4)`;
       }
     } else if (k.kind === "wl" || k.kind === "wr") {
@@ -649,7 +650,8 @@ function showDevices(sta, btd) {
   for (const n of DEVS) {
     const d = devs[n] || { state: "none" };
     const isPaired = paired(n), pairing = d.state === "pairing";
-    const [text, cls] = DEV_STATE[d.state] || [d.state, "warn"];
+    let [text, cls] = DEV_STATE[d.state] || [d.state, "warn"];
+    if (d.state === "idle" && String(n) === target) [text, cls] = ["Not connected \u2013 waiting for it", "warn"];
     const conn = Number(d.connected);
     let detail = d.state === "connected" && conn >= 0 ? "Connected for " + duration(conn) : text;
     if (isPaired) detail += (detail ? " \u00B7 " : "") + d.host;

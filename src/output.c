@@ -8,7 +8,7 @@
 #include "usb_hid.h"
 
 #define USB_WAIT_MS   4000    // start-up: time for a computer to set up the USB port
-#define WAIT_RETRY_MS 10000   // typing goes to a device that isn't connected: try it this often
+#define LINGER_MS     3000    // a Bluetooth device not typed on is disconnected after this
 
 static const uint8_t no_keys[6];
 
@@ -51,7 +51,7 @@ bool out_select(int t) {
     if (empty) {
         if (bt_out_pairing() != t) bt_out_start_pairing(t);
     } else if (t != OUT_USB) {
-        bt_out_connect(t);
+        bt_out_connect(t, true);
     }
     return true;
 }
@@ -80,7 +80,6 @@ void out_bt_leds_changed(int dev, uint8_t leds) {
 
 void out_task(void) {
     static bool checked;
-    static uint32_t last_try_ms;
     uint32_t now = to_ms_since_boot(get_absolute_time());
 
     if (!checked && now >= USB_WAIT_MS) {
@@ -93,9 +92,15 @@ void out_task(void) {
     }
 
     // Typing goes to a paired device that isn't connected (off, out of range): stay on it
-    // and keep trying, so it connects as soon as it is back
-    if (target != OUT_USB && bt_out_status(target) == BT_OUT_IDLE && now - last_try_ms >= WAIT_RETRY_MS) {
-        last_try_ms = now;
-        bt_out_connect(target);
+    // and keep trying (every 10 s after a failure), so it connects as soon as it is back
+    if (target != OUT_USB && bt_out_status(target) == BT_OUT_IDLE) bt_out_connect(target, false);
+
+    // The other Bluetooth devices: disconnect them a moment after their last key (also one
+    // that connected by itself), so their own on-screen keyboards work
+    for (int dev = BT_OUT_FIRST; dev <= BT_OUT_LAST; dev++) {
+        if (dev != target && bt_out_status(dev) == BT_OUT_CONNECTED && bt_out_ms_since_activity(dev) >= LINGER_MS &&
+            out_ms_since_switch() >= LINGER_MS) {
+            bt_out_disconnect(dev);
+        }
     }
 }
