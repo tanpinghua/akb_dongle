@@ -212,7 +212,7 @@
         <tr data-led="connected"><td><span class="ld a-typing"></span></td><td>on, off for a moment on each key press</td><td>Keyboard connected</td></tr>
         <tr data-led="pairing"><td><span class="ld a-fast"></span></td><td>fast blink</td><td>Pairing a keyboard, or a Bluetooth device (section 4)</td></tr>
         <tr data-led="wait_pin"><td><span class="ld a-pin"></span></td><td>on, short off-blink each second</td><td>Type <b>0000</b> then <b>Enter</b> on the keyboard</td></tr>
-        <tr data-led="connecting"><td><span class="ld a-slow"></span></td><td>slow blink</td><td>Connecting to the paired keyboard</td></tr>
+        <tr data-led="connecting"><td><span class="ld a-slow"></span></td><td>slow blink</td><td>Connecting: to the paired keyboard, or to the Bluetooth device you type on (off or out of range: it keeps trying)</td></tr>
         <tr data-led="idle"><td><span class="ld a-idle"></span></td><td>short flash every 3 s</td><td>Keyboard asleep: press a key on it</td></tr>
         <tr><td><span class="ld a-two"></span></td><td>1&ndash;4 blinks</td><td>Typing now goes to the USB computer (1) or Bluetooth device 2&ndash;4 (Fn+1&hellip;Fn+4)</td></tr>
         <tr data-led="settings"><td><span class="ld a-triple"></span></td><td>three quick flashes every 2 s</td><td>A settings tool is connected (like this page)</td></tr>
@@ -754,8 +754,10 @@ function showStatus(sta, name, btd) {
   showDevices(sta, btd);
 
   // What the dongle LED shows now (same priority as the firmware; this page is a settings tool)
+  const tgt = btd.find(d => d.dev === sta.target);
   const ledNow = (sta.state === "pairing" || sta.state === "wait_pin") ? sta.state
-    : btd.some(d => d.state === "pairing") ? "pairing" : "settings";
+    : btd.some(d => d.state === "pairing") ? "pairing"
+    : sta.state === "connected" && tgt && (tgt.state === "idle" || tgt.state === "connecting") ? "connecting" : "settings";
   document.querySelectorAll("tr[data-led]").forEach(tr => tr.classList.toggle("now", tr.dataset.led === ledNow));
   const led = $("capsLed");
   if (led) led.classList.toggle("on", sta.caps === "1");

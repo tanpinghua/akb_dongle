@@ -119,6 +119,8 @@ static void led_task(void) {
         // just switched: after a short gap, as many blinks as the Fn number
         uint32_t blinks = (uint32_t)out_target();   // 1 = USB computer, 2..4 = Bluetooth device
         want = (since_switch / 150) % 2 == 1 && since_switch / 300 < blinks;
+    } else if (!pairing_now && st == BT_KB_CONNECTED && out_waiting()) {
+        want = (t / 500) % 2;                       // slow: trying to reach the Bluetooth device
     } else if (!pairing_now && usb_console_open()) {
         uint32_t p = t % 2000;                      // triple blip: settings tool connected
         want = p < 600 && (p % 200) < 80;

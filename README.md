@@ -176,7 +176,7 @@ with another computer, unplug the dongle first, or it may connect to the keyboar
 | LED | Meaning |
 |---|---|
 | fast blink | pairing: searching for a keyboard, or waiting for a Bluetooth device to pair |
-| slow blink | connecting |
+| slow blink | connecting: to the keyboard, or to the Bluetooth device you type on (if it is off or out of range, the dongle keeps trying) |
 | on, short off-blink every second | keyboard wants the PIN: type **0000** + Enter on it now |
 | short blip every 3 s | waiting for the paired keyboard |
 | on, blinks off briefly on each key press | connected |

@@ -26,6 +26,10 @@ bool out_select(int target);
 void out_device_gone(int dev);
 int out_target(void);
 
+// Typing goes to a paired Bluetooth device that isn't connected (yet): the dongle is trying
+// to reach it (for the LED).
+bool out_waiting(void);
+
 // Pairing mode for Bluetooth device number target (2..4): the next device that pairs
 // becomes that number (replacing the one there). Ignored for the USB computer.
 void out_pair(int target);

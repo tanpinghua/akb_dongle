@@ -71,6 +71,12 @@ void out_pair(int t) {
     bt_out_start_pairing(t);   // (again: restarts the 2 minutes)
 }
 
+bool out_waiting(void) {
+    if (target == OUT_USB || !bt_out_paired(target)) return false;
+    bt_out_status_t st = bt_out_status(target);
+    return st == BT_OUT_IDLE || st == BT_OUT_CONNECTING;
+}
+
 int out_target(void) {
     return target;
 }
