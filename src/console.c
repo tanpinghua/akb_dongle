@@ -32,7 +32,8 @@ static void print_help(void) {
            "  reset                  settings back to defaults\n"
            "  pair                   pair a new keyboard (old one kept until a new one connects)\n"
            "  unpair                 forget the keyboard, then look for a new one\n"
-           "  target 1|2|3|4         type on the USB computer (1) / Bluetooth device 2-4 (Fn+1..Fn+4)\n"
+           "  target 1|2|3|4         type on the USB computer (1) / Bluetooth device 2-4 (Fn+1..Fn+4);\n"
+           "                         a number with no device yet goes into pairing mode for it\n"
            "  host pair N            pair Bluetooth device N (2-4): a device that uses the dongle as its keyboard\n"
            "  host unpair N          forget Bluetooth device N\n"
            "  host connect N         connect to Bluetooth device N now\n"
@@ -109,10 +110,7 @@ static void execute(char *cmd) {
             printf("ERR usage: target 1|2|3|4 (1 = USB computer, 2-4 = Bluetooth device)\n");
             return;
         }
-        if (!out_select(t)) {
-            printf("ERR no Bluetooth device %d paired (host pair %d)\n", t, t);
-            return;
-        }
+        out_select(t);   // a number with no device yet: pairing mode for it
         printf("OK target=%d\n", out_target());
     } else if (!strcasecmp(c, "host")) {
         int dev = argc == 3 ? atoi(argv[2]) : 0;

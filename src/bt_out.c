@@ -255,6 +255,11 @@ static void pairing_timeout(btstack_timer_source_t *ts) {
     end_pairing();
 }
 
+void bt_out_stop_pairing(void) {
+    if (pairing_dev) printf("Bluetooth pairing for device %d stopped.\n", pairing_dev);
+    end_pairing();
+}
+
 void bt_out_start_pairing(int dev) {
     if (!bt_out_valid(dev)) return;
     fresh_pairing = false;
@@ -518,6 +523,10 @@ void bt_out_init(void) {
 
     // Show up as a keyboard to other devices (major class peripheral, minor keyboard)
     gap_set_class_of_device(0x000540);
+
+    // Give up on a device that doesn't answer after 5 s (the Bluetooth default; BTstack
+    // uses 15 s): while the radio calls a device that is off, nothing else can connect to us
+    gap_set_page_timeout(0x2000);
 
     hid_sdp_record_t params = {
         .hid_device_subclass = 0x2540,     // keyboard

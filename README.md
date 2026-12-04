@@ -97,9 +97,15 @@ To pair a device:
    **AKB Dongle**.
 3. Section 4 shows it **Connected**. Press **Fn** + its number and type.
 
+Fn + a number with no device yet goes into pairing mode for that number (LED blinks fast):
+pair the device as above within 2 minutes and it types there straight away. Typing stays on
+that number either way; press its Fn + number again to restart pairing, or another number to
+switch away (which stops the pairing).
+
 **Replace** pairs a new device under that number and forgets the old one (if none pairs
 within 2 minutes, the old one stays). After a restart the dongle connects to its devices by
-itself, after the keyboard; a device that was off connects when you switch to it and type.
+itself, after the keyboard. If the device you switch to is off or out of range, typing stays
+on it and the dongle keeps trying (every 10 s) until it is back.
 **Unpair** forgets a device; remove "AKB Dongle" from that device's Bluetooth list too.
 Unpairing the keyboard (BOOTSEL 8 s) keeps the Bluetooth devices.
 

@@ -16,8 +16,9 @@ void out_keyboard(uint8_t modifiers, const uint8_t keys[6]);
 void out_consumer(uint16_t usage);
 
 // Switch target (1..4): releases all keys on the old one, shows the new one's Caps Lock
-// state on the keyboard and (Bluetooth) connects if needed. Returns false (and changes
-// nothing) for a Bluetooth device number with no device paired.
+// state on the keyboard and (Bluetooth) connects if needed. A Bluetooth device number
+// with no device paired yet goes into pairing mode for that number (keys go nowhere until
+// a device pairs; selecting it again restarts pairing). Returns false for a bad number.
 bool out_select(int target);
 int out_target(void);
 
@@ -32,7 +33,8 @@ void out_bt_leds_changed(int dev, uint8_t leds);
 
 // Call from the main loop. A few seconds after start-up, if no computer has set up the
 // USB port (the dongle runs from a charger) and a Bluetooth device is paired, typing
-// goes to the first paired Bluetooth device.
+// goes to the first paired Bluetooth device. While typing goes to a paired Bluetooth device
+// that isn't connected, it tries to connect every 10 s.
 void out_task(void);
 
 #endif

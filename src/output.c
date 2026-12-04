@@ -7,7 +7,8 @@
 #include "output.h"
 #include "usb_hid.h"
 
-#define USB_WAIT_MS 4000   // start-up: time for a computer to set up the USB port
+#define USB_WAIT_MS   4000    // start-up: time for a computer to set up the USB port
+#define WAIT_RETRY_MS 10000   // typing goes to a device that isn't connected: try it this often
 
 static const uint8_t no_keys[6];
 
@@ -25,24 +26,33 @@ void out_consumer(uint16_t usage) {
     else bt_out_consumer(target, usage);
 }
 
+static bool has_device(int t) {
+    return t == OUT_USB || bt_out_paired(t);
+}
+
 bool out_select(int t) {
-    if (t != OUT_USB && !bt_out_paired(t)) {
-        printf("No Bluetooth device %d paired: typing stays where it is (pair one with: host pair %d)\n", t, t);
-        return false;
+    if (t != OUT_USB && !bt_out_valid(t)) return false;
+    bool empty = !has_device(t);
+    if (t != target) {
+        // Leaving a number that was waiting for its first device: stop pairing
+        if (!has_device(target) && bt_out_pairing() == target) bt_out_stop_pairing();
+        // Nothing may stay pressed on the device we leave
+        out_keyboard(0, no_keys);
+        out_consumer(0);
+
+        target = t;
+        switched = true;
+        switched_at_ms = to_ms_since_boot(get_absolute_time());
+        if (t == OUT_USB) printf("Typing goes to: 1 (USB computer)\n");
+        else if (empty) printf("Typing goes to: %d (no Bluetooth device yet)\n", t);
+        else printf("Typing goes to: %d (Bluetooth device %s)\n", t, bt_out_name(t));
+        bt_keyboard_set_leds(out_leds());   // Caps Lock light of the new target
     }
-    if (t == target) return true;
-    // Nothing may stay pressed on the device we leave
-    out_keyboard(0, no_keys);
-    out_consumer(0);
-
-    target = t;
-    switched = true;
-    switched_at_ms = to_ms_since_boot(get_absolute_time());
-    if (t == OUT_USB) printf("Typing goes to: 1 (USB computer)\n");
-    else printf("Typing goes to: %d (Bluetooth device %s)\n", t, bt_out_name(t));
-
-    bt_keyboard_set_leds(out_leds());   // Caps Lock light of the new target
-    if (t != OUT_USB) bt_out_connect(t);
+    if (empty) {
+        if (bt_out_pairing() != t) bt_out_start_pairing(t);
+    } else if (t != OUT_USB) {
+        bt_out_connect(t);
+    }
     return true;
 }
 
@@ -70,11 +80,22 @@ void out_bt_leds_changed(int dev, uint8_t leds) {
 
 void out_task(void) {
     static bool checked;
-    if (checked || to_ms_since_boot(get_absolute_time()) < USB_WAIT_MS) return;
-    checked = true;
-    int dev = bt_out_first_paired();
-    if (!usb_hid_mounted() && dev && target == OUT_USB) {
-        printf("No computer on USB: typing goes to Bluetooth device %d\n", dev);
-        out_select(dev);
+    static uint32_t last_try_ms;
+    uint32_t now = to_ms_since_boot(get_absolute_time());
+
+    if (!checked && now >= USB_WAIT_MS) {
+        checked = true;
+        int dev = bt_out_first_paired();
+        if (!usb_hid_mounted() && dev && target == OUT_USB) {
+            printf("No computer on USB: typing goes to Bluetooth device %d\n", dev);
+            out_select(dev);
+        }
+    }
+
+    // Typing goes to a paired device that isn't connected (off, out of range): stay on it
+    // and keep trying, so it connects as soon as it is back
+    if (target != OUT_USB && bt_out_status(target) == BT_OUT_IDLE && now - last_try_ms >= WAIT_RETRY_MS) {
+        last_try_ms = now;
+        bt_out_connect(target);
     }
 }

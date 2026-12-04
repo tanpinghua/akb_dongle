@@ -35,6 +35,7 @@ bool bt_out_is_host(const bd_addr_t addr);  // one of the paired devices
 // Visible for 2 minutes; the next device that pairs becomes device dev.
 void bt_out_start_pairing(int dev);
 int bt_out_pairing(void);                   // device number being paired, 0 if none
+void bt_out_stop_pairing(void);
 // May addr pair now (answering its "confirm pairing" request)?
 bool bt_out_accepts_pairing(const bd_addr_t addr);
 // Forget device dev and disconnect it.

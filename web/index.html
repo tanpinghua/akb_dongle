@@ -253,8 +253,9 @@
     <p class="hint">The dongle can also be a Bluetooth keyboard for up to three more devices: computers, tablets or phones.
       The keyboard stays connected to the dongle and the dongle to all of them, so switching is instant:
       <b>Fn+1</b> types on the USB computer, <b>Fn+2</b>, <b>Fn+3</b> and <b>Fn+4</b> on Bluetooth device 2, 3 and 4
-      (Fn is the key set to Fn in section 3). Plugged into a charger instead of a computer, the dongle types on the
-      first Bluetooth device.</p>
+      (Fn is the key set to Fn in section 3). Fn + a number with no device yet goes into pairing mode for it: add a
+      Bluetooth keyboard on the device and choose <b>AKB Dongle</b> within 2 minutes (Fn + the number again restarts it).
+      Plugged into a charger instead of a computer, the dongle types on the first Bluetooth device.</p>
     <div class="status">
       <span class="dot" id="btDot"></span>
       <span class="grow" id="btText">Connect to the dongle first (section 1)</span>
@@ -617,8 +618,15 @@ function showDevices(sta, btd) {
     $("btDot").className = "dot ok";
   } else {
     const st = devs[t] ? devs[t].state : "";
-    $("btText").textContent = `Typing goes to Bluetooth device ${t}: ${label(t)}` +
-      (st === "connected" ? "" : " (not connected \u2013 connects when you type)") + " \u2013 Fn+1 for the USB computer";
+    if (!paired(t)) {
+      $("btText").textContent = `Typing goes to Bluetooth device ${t}, which has no device yet` +
+        (st === "pairing" ? ": pairing \u2013 on the device, add a Bluetooth keyboard and choose \u201cAKB Dongle\u201d" : "") +
+        " \u2013 Fn+1 for the USB computer";
+    } else {
+      $("btText").textContent = `Typing goes to Bluetooth device ${t}: ${label(t)}` +
+        (st === "connected" ? "" : " (not connected \u2013 waiting for it: it connects when it is on and in range)") +
+        " \u2013 Fn+1 for the USB computer";
+    }
     $("btDot").className = "dot " + (st === "connected" ? "ok" : "warn");
   }
 
@@ -629,8 +637,8 @@ function showDevices(sta, btd) {
     const b = document.createElement("button");
     b.innerHTML = `<b>${n}</b>${esc(label(n))}`;
     b.className = String(n) === target ? "on" : "";
-    b.disabled = n !== 1 && !paired(n);
-    b.title = n === 1 ? "Fn+1: type on the USB computer" : `Fn+${n}: type on Bluetooth device ${n}`;
+    b.title = n === 1 ? "Fn+1: type on the USB computer" : paired(n) ? `Fn+${n}: type on Bluetooth device ${n}`
+      : `Fn+${n}: no device yet \u2013 switch to ${n} and pair a device`;
     b.addEventListener("click", () => selectTarget(n));
     seg.appendChild(b);
   }
@@ -667,9 +675,12 @@ function showDevices(sta, btd) {
 }
 
 async function selectTarget(n) {
+  const empty = n !== 1 && !(devs[n] && devs[n].host && devs[n].host !== "none");
   try {
     await command("target " + n, okOrErr);
-    setMsg("btMsg", n === 1 ? "The keyboard types on the USB computer." :
+    setMsg("btMsg", n === 1 ? "The keyboard types on the USB computer." : empty ?
+      `Bluetooth device ${n} has no device yet, so the dongle is pairing: on the device, open its Bluetooth settings, ` +
+      "add a new device (keyboard) and choose <b>AKB Dongle</b> within 2 minutes." :
       `The keyboard now types on Bluetooth device ${n}. Press <b>Fn+1</b> on the keyboard (or click 1 here) to come back.`);
     refresh(true).catch(() => {});
   } catch (e) { setMsg("btMsg", explainError(e), true); }
