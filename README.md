@@ -110,6 +110,10 @@ To **pair a device again** (for example after removing the dongle from its Bluet
 **put another device on that number**: hold Fn + the number for 3 seconds and pair as above.
 The old device is forgotten only once the new one has paired.
 
+To **move a device to another number** (say the tablet from 3 to 2): hold Fn+2 for 3 seconds,
+then on the tablet just connect to the dongle in its Bluetooth list (it is the same dongle, so
+the tablet keeps one entry for it). The tablet becomes device 2 and replaces the device there.
+
 **Replace** pairs a new device under that number and forgets the old one (if none pairs
 within 2 minutes, the old one stays). The dongle connects to a device only when you switch
 to it. If the device you switch to is off or out of range,

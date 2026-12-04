@@ -452,7 +452,11 @@ static void on_connection_opened(const uint8_t *packet) {
     }
     host_t *h = host_for_addr(addr);
     bool fresh = pairing_dev && fresh_pairing && bd_addr_cmp(addr, fresh_addr) == 0;
-    if (pairing_dev && (fresh || !h)) {
+    // While pairing number N, a device paired as another number that connects to us by
+    // itself was picked on that device for N: it has one entry for the dongle (one Bluetooth
+    // address for all numbers), so it reconnects instead of pairing again. It moves to N.
+    bool other = pairing_dev && h && h != host(pairing_dev) && hid_subevent_connection_opened_get_incoming(packet);
+    if (pairing_dev && (fresh || !h || other)) {
         h = take_paired_device(addr, cid);
     } else if (!h) {
         printf("Bluetooth device %s is not a paired one, disconnecting\n", bd_addr_to_str(addr));
