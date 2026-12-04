@@ -335,7 +335,7 @@ static void forget(host_t *h, bool drop_link_key) {
     h->connected = false;
     h->name[0] = 0;
     store_host(h);
-    if (out_target() == dev_of(h)) out_select(OUT_USB);
+    out_device_gone(dev_of(h));
 }
 
 void bt_out_unpair(int dev) {

@@ -15,11 +15,15 @@
 void out_keyboard(uint8_t modifiers, const uint8_t keys[6]);
 void out_consumer(uint16_t usage);
 
-// Switch target (1..4): releases all keys on the old one, shows the new one's Caps Lock
-// state on the keyboard and (Bluetooth) connects if needed. A Bluetooth device number
-// with no device paired yet goes into pairing mode for that number (keys go nowhere until
-// a device pairs; selecting it again restarts pairing). Returns false for a bad number.
+// Switch target (1..4), as Fn+1..Fn+4 do: releases all keys on the old one, shows the new
+// one's Caps Lock state on the keyboard and (Bluetooth) connects if needed. A Bluetooth
+// device number with no device paired yet goes into pairing mode for that number (keys go
+// nowhere until a device pairs). Any switch stops a pairing in progress; selecting the
+// number being paired only stops it (it keeps the device it had). False for a bad number.
 bool out_select(int target);
+
+// Bluetooth device dev was unpaired: if typing went to it, it goes to the USB computer.
+void out_device_gone(int dev);
 int out_target(void);
 
 // Pairing mode for Bluetooth device number target (2..4): the next device that pairs

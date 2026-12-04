@@ -101,8 +101,10 @@ To pair a device:
    so each device lists it with its own number).
 3. It types there straight away (section 4 shows it **Connected**).
 
-Typing stays on that number even if nothing pairs; press its Fn + number again to restart
-pairing, or another number to switch away (which stops the pairing).
+While the dongle is pairing, **Fn + any number stops the pairing**: another number switches
+there; the same number again keeps the device it already had (and connects to it, if it is in
+range). Typing stays on a number with no device even if nothing pairs; press Fn + it to pair
+again.
 
 To **pair a device again** (for example after removing the dongle from its Bluetooth list) or
 **put another device on that number**: hold Fn + the number for 3 seconds and pair as above.

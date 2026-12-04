@@ -31,30 +31,39 @@ static bool has_device(int t) {
     return t == OUT_USB || bt_out_paired(t);
 }
 
+static void set_target(int t) {
+    if (t == target) return;
+    // Nothing may stay pressed on the device we leave
+    out_keyboard(0, no_keys);
+    out_consumer(0);
+
+    target = t;
+    switched = true;
+    switched_at_ms = to_ms_since_boot(get_absolute_time());
+    if (t == OUT_USB) printf("Typing goes to: 1 (USB computer)\n");
+    else if (!has_device(t)) printf("Typing goes to: %d (no Bluetooth device yet)\n", t);
+    else printf("Typing goes to: %d (Bluetooth device %s)\n", t, bt_out_name(t));
+    bt_keyboard_set_leds(out_leds());   // Caps Lock light of the new target
+}
+
 bool out_select(int t) {
     if (t != OUT_USB && !bt_out_valid(t)) return false;
-    bool empty = !has_device(t);
-    if (t != target) {
-        // Leaving a number that was waiting for its first device: stop pairing
-        if (!has_device(target) && bt_out_pairing() == target) bt_out_stop_pairing();
-        // Nothing may stay pressed on the device we leave
-        out_keyboard(0, no_keys);
-        out_consumer(0);
-
-        target = t;
-        switched = true;
-        switched_at_ms = to_ms_since_boot(get_absolute_time());
-        if (t == OUT_USB) printf("Typing goes to: 1 (USB computer)\n");
-        else if (empty) printf("Typing goes to: %d (no Bluetooth device yet)\n", t);
-        else printf("Typing goes to: %d (Bluetooth device %s)\n", t, bt_out_name(t));
-        bt_keyboard_set_leds(out_leds());   // Caps Lock light of the new target
-    }
-    if (empty) {
-        if (bt_out_pairing() != t) bt_out_start_pairing(t);
-    } else if (t != OUT_USB) {
+    // Any switch ends a pairing in progress. The same number again only ends it: that
+    // number keeps (and connects to) the device it had, or stays empty.
+    int was_pairing = bt_out_pairing();
+    if (was_pairing) bt_out_stop_pairing();
+    set_target(t);
+    if (t == OUT_USB) return true;
+    if (!has_device(t)) {
+        if (was_pairing != t) bt_out_start_pairing(t);
+    } else {
         bt_out_connect(t, true);
     }
     return true;
+}
+
+void out_device_gone(int dev) {
+    if (dev == target) set_target(OUT_USB);
 }
 
 void out_pair(int t) {

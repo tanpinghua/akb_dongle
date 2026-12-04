@@ -14,7 +14,8 @@ computers, while it stays the USB keyboard of the computer it is plugged into.
   **4 Bluetooth devices** (or `dongle_config.py host-pair 2`): on the device, add a Bluetooth
   keyboard and choose **AKB Dongle (BT2)** (BT3, BT4: the name shows the number, so each device
   lists the dongle with its own number). Or on the keyboard: hold **Fn + the number for 3 s**
-  (also to pair a device again), or press Fn + a free number.
+  (also to pair a device again), or press Fn + a free number. While pairing, Fn + any number
+  stops it (the same number again keeps the device it had).
 - Powered from a charger instead of a computer, the dongle types on the first Bluetooth device.
 - Unpairing the keyboard keeps the Bluetooth devices, and the other way round.
 

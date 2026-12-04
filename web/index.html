@@ -258,6 +258,7 @@
       To pair a device as number 2, 3 or 4: click <b>Pair</b> below, press Fn + that number if it has no device yet, or
       <b>hold</b> Fn + the number for 3 seconds (to pair again, or pair another device there). Then add a Bluetooth keyboard on
       the device and choose <b>AKB Dongle (BT2)</b> (BT3, BT4) within 2 minutes; that name tells each device its number.
+      While pairing, Fn + any number stops it (the same number again keeps the device it had).
       Plugged into a charger instead of a computer, the dongle types on the first Bluetooth device.</p>
     <div class="status">
       <span class="dot" id="btDot"></span>
@@ -683,11 +684,13 @@ async function selectTarget(n) {
   const empty = n !== 1 && !(devs[n] && devs[n].host && devs[n].host !== "none");
   try {
     await command("target " + n, okOrErr);
-    setMsg("btMsg", n === 1 ? "The keyboard types on the USB computer." : empty ?
+    await refresh(true).catch(() => {});
+    const pairingNow = devs[n] && devs[n].state === "pairing";
+    setMsg("btMsg", n === 1 ? "The keyboard types on the USB computer." : empty && pairingNow ?
       `Bluetooth device ${n} has no device yet, so the dongle is pairing: on the device, open its Bluetooth settings, ` +
-      `add a new device (keyboard) and choose <b>AKB Dongle (BT${n})</b> within 2 minutes.` :
+      `add a new device (keyboard) and choose <b>AKB Dongle (BT${n})</b> within 2 minutes.` : empty ?
+      `Pairing stopped. Bluetooth device ${n} has no device yet; click ${n} again to pair one.` :
       `The keyboard now types on Bluetooth device ${n}. Press <b>Fn+1</b> on the keyboard (or click 1 here) to come back.`);
-    refresh(true).catch(() => {});
   } catch (e) { setMsg("btMsg", explainError(e), true); }
 }
 
