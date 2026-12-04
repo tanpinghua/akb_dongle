@@ -224,3 +224,7 @@ void usb_hid_task(void) {
     hid_task();
     console_task();
 }
+
+bool usb_hid_mounted(void) {
+    return tud_mounted();
+}

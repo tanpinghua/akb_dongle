@@ -25,6 +25,9 @@ uint8_t usb_hid_leds(void);
 // A program has the console port open (DTR set): the settings page, dongle_config.py, ...
 bool usb_console_open(void);
 
+// A computer has set up the USB port.
+bool usb_hid_mounted(void);
+
 // Callbacks implemented elsewhere
 void usb_hid_leds_changed_cb(uint8_t leds);
 void usb_console_command_cb(char c);

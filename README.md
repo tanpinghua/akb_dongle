@@ -2,14 +2,18 @@
 
 **[Settings page](https://tanpinghua.github.io/akb_dongle/)** ·
 **[Download firmware](https://github.com/tanpinghua/akb_dongle/releases/latest)** ·
-[Install](#install-the-firmware) · [Pair the keyboard](#first-time-setup-pair-the-keyboard)
+[Install](#install-the-firmware) · [Pair the keyboard](#first-time-setup-pair-the-keyboard) ·
+[Second device](#second-device-over-bluetooth)
 
 Turns a Bluetooth Classic keyboard (built for the Apple Wireless Keyboard A1314)
 into a USB keyboard. The Pico 2 W pairs with the keyboard over Bluetooth and shows up
-on the PC as a normal USB keyboard + media keys + a debug serial console.
+on the PC as a normal USB keyboard + media keys + a debug serial console. It can also be a
+Bluetooth keyboard for one more device (tablet, phone, second computer): Fn+1 / Fn+2 switch
+where you type.
 
 ```
 keyboard ──Bluetooth Classic──▶ Pico 2 W ──USB──▶ PC
+                                         └─Bluetooth─▶ second device (optional, Fn+2)
 ```
 
 ## What you need
@@ -56,17 +60,46 @@ not on the computer and not in the keyboard. So:
 2. Open the [settings page](https://tanpinghua.github.io/akb_dongle/) in **Google Chrome** or
    **Microsoft Edge** (other browsers can't talk to USB devices).
 3. In section **1 Dongle**, click **Connect to dongle** and choose **AKB Dongle** in the list.
-4. Section **4 Wireless Keyboard** says "Pairing – searching for a keyboard in pairing mode".
+4. Section **5 Wireless Keyboard** says "Pairing – searching for a keyboard in pairing mode".
    (If not, click **Pair keyboard**.)
 5. Turn the Apple keyboard off, then hold its power button until its light blinks.
 6. When the page says **"Type 0000 then Enter on the keyboard now"**, type `0000` and press
    Enter on the Apple keyboard.
-7. Section 4 now shows **Connected**, with the keyboard's name and battery level. You can change
+7. Section 5 now shows **Connected**, with the keyboard's name and battery level. You can change
    what the special keys do in section **3 Remap keys**.
 
 From then on the keyboard reconnects by itself: just press a key to wake it.
 On Linux, Chrome can only open the dongle if your user is in the `dialout` group
 (`sudo usermod -aG dialout $USER`, then log out and in again).
+
+## Second device over Bluetooth
+
+The dongle can also be a Bluetooth keyboard (with media keys) for one more device: a
+tablet, phone or second computer. The Apple keyboard stays connected to the dongle and the
+dongle stays connected to both, so switching is instant:
+
+- **Fn+1**: type on the USB computer (dongle LED: one blink)
+- **Fn+2**: type on the Bluetooth device (dongle LED: two blinks)
+
+"Fn" is whichever key is set to send `fn` (section **3 Remap keys**). Your key remapping and
+the Caps Lock light follow the device you type on.
+
+To pair the device:
+
+1. On the settings page, section **4 Bluetooth device**, click **Pair a device**
+   (or `dongle_config.py host-pair`). The dongle waits 2 minutes; its LED blinks fast.
+2. On the device, open its Bluetooth settings, add a new device (keyboard) and choose
+   **AKB Dongle**.
+3. Section 4 shows **Connected**. Press **Fn+2** and type.
+
+One device at a time: pairing another one replaces it. After a restart the dongle reconnects
+to it by itself (or when you press Fn+2 and type). **Unpair device** forgets it; remove
+"AKB Dongle" from the device's Bluetooth list too. Unpairing the keyboard (BOOTSEL 8 s) keeps
+the Bluetooth device.
+
+Powered from a phone charger instead of a computer, the dongle sends typing to the
+Bluetooth device by itself after a few seconds, so it works as a plain Bluetooth adapter for
+the Apple keyboard.
 
 ## Layout
 
@@ -115,12 +148,14 @@ with another computer, unplug the dongle first, or it may connect to the keyboar
 
 | LED | Meaning |
 |---|---|
-| fast blink | pairing (searching) |
+| fast blink | pairing: searching for a keyboard, or waiting for a Bluetooth device to pair |
 | slow blink | connecting |
 | on, short off-blink every second | keyboard wants the PIN: type **0000** + Enter on it now |
 | short blip every 3 s | waiting for the paired keyboard |
 | on, blinks off briefly on each key press | connected |
 | three quick flashes every 2 s | a settings tool (web page, `dongle_config.py`) is connected |
+| one blink | typing now goes to the USB computer (Fn+1) |
+| two blinks | typing now goes to the Bluetooth device (Fn+2) |
 
 ## Button (BOOTSEL)
 
@@ -148,6 +183,9 @@ python3 scripts/dongle_config.py set eject delete      # or eject
 python3 scripts/dongle_config.py pc-layout             # fn=ctrl control=fn option=win command=alt
 python3 scripts/dongle_config.py mac-layout            # special keys back to the Apple defaults
 python3 scripts/dongle_config.py reset
+python3 scripts/dongle_config.py host-pair             # pair a Bluetooth device (second device)
+python3 scripts/dongle_config.py host-unpair           # forget it
+python3 scripts/dongle_config.py target bt             # type on it (usb = the USB computer)
 ```
 
 On Windows use `py dongle_config.py ...`; the port is found automatically (or pass
@@ -172,6 +210,7 @@ development builds (`swap_fn_ctrl`, `swap_alt_cmd`) are converted automatically.
 
 - "Fn" below means whichever key is set to send `fn` (the fn key by default).
 - Fn+Esc toggles `top_row` from the keyboard.
+- Fn+1 / Fn+2 = type on the USB computer / the Bluetooth device.
 - Fn+←/→/↑/↓ = Home/End/PgUp/PgDn, Fn+Backspace = Delete, Fn+Enter = Insert.
 - Caps Lock LED follows the PC.
 - The battery level is read from the keyboard when it connects and every 5 minutes.
@@ -185,6 +224,7 @@ development builds (`swap_fn_ctrl`, `swap_alt_cmd`) are converted automatically.
 
 `python3 scripts/console.py` (Linux) shows the live log; type a command + Enter:
 `status`, `get`, `set NAME VALUE`, `reset`, `pair`, `unpair`,
+`target usb|bt`, `host pair|unpair|connect`, `tap HEX` (type one key, e.g. `tap 39` = Caps Lock),
 `raw` (hexdump every report), `boot` (reboot to bootloader), `help`.
 
 ## License

@@ -173,6 +173,7 @@ int main(void) {
         cyw43_arch_poll();   // runs BTstack
         usb_hid_task();      // runs TinyUSB
         button_task();
+        out_task();
         led_task();
         watchdog_update();
     }

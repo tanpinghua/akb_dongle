@@ -1,5 +1,26 @@
 # Changelog
 
+## v1.1
+
+**New: a second device over Bluetooth.** The dongle can now also be a Bluetooth keyboard (with
+media keys) for one more device, such as a tablet, phone or second computer, while it stays the
+USB keyboard of the computer it is plugged into.
+- **Fn+1** types on the USB computer, **Fn+2** on the Bluetooth device. Both stay connected,
+  so switching is instant; the dongle LED blinks once (USB) or twice (Bluetooth).
+- Key remapping and the Caps Lock light follow the device you type on.
+- Pair it in the [settings page](https://tanpinghua.github.io/akb_dongle/), section
+  **4 Bluetooth device** (or `dongle_config.py host-pair`): on the device, add a Bluetooth
+  keyboard and choose **AKB Dongle**. One device at a time; it reconnects by itself.
+- Powered from a charger instead of a computer, the dongle types on the Bluetooth device.
+- Unpairing the keyboard keeps the Bluetooth device, and the other way round.
+
+Settings page: new section **4 Bluetooth device**; the Wireless Keyboard is now section 5.
+`dongle_config.py`: `host-pair`, `host-unpair`, `target usb|bt`, and the menu entries b / x / t.
+
+**Install:** download `akb_dongle-v1.1.uf2` below. Hold the Pico's BOOTSEL button while you plug
+it in, then copy the file onto the **RP2350** drive that appears. The keyboard pairing and your
+key settings are kept.
+
 ## v1.0
 
 First release of the AKB Dongle firmware for the **Raspberry Pi Pico 2 W**. It connects to an

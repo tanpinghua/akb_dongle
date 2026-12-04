@@ -136,10 +136,15 @@
   .a-idle     { animation: idle 3s infinite step-end; }
   .a-triple   { animation: triple 2s infinite step-end; }
   .a-hold8    { animation: blink .2s infinite step-end; }
+  .a-one      { animation: one 2s infinite step-end; }
+  .a-two      { animation: two 2s infinite step-end; }
   @keyframes blink  { 0% { background: var(--on); } 50% { background: var(--off); } }
   @keyframes typing { 0% { background: var(--on); } 30% { background: var(--off); } 36% { background: var(--on); }
                       55% { background: var(--off); } 61% { background: var(--on); } }
   @keyframes pin    { 0% { background: var(--on); } 90% { background: var(--off); } }
+  @keyframes one    { 0% { background: var(--off); } 8% { background: var(--on); } 16% { background: var(--off); } }
+  @keyframes two    { 0% { background: var(--off); } 8% { background: var(--on); } 16% { background: var(--off); }
+                      24% { background: var(--on); } 32% { background: var(--off); } }
   @keyframes idle   { 0% { background: var(--on); } 3% { background: var(--off); } }
   @keyframes triple { 0% { background: var(--on); } 4% { background: var(--off); } 10% { background: var(--on); }
                       14% { background: var(--off); } 20% { background: var(--on); } 24% { background: var(--off); } }
@@ -182,10 +187,12 @@
       <table class="leds">
         <tr><th colspan="2">LED</th><th>Meaning</th></tr>
         <tr data-led="connected"><td><span class="ld a-typing"></span></td><td>on, off for a moment on each key press</td><td>Keyboard connected</td></tr>
-        <tr data-led="pairing"><td><span class="ld a-fast"></span></td><td>fast blink</td><td>Pairing: searching for a keyboard</td></tr>
+        <tr data-led="pairing"><td><span class="ld a-fast"></span></td><td>fast blink</td><td>Pairing: a keyboard, or a Bluetooth device (section 4)</td></tr>
         <tr data-led="wait_pin"><td><span class="ld a-pin"></span></td><td>on, short off-blink each second</td><td>Type <b>0000</b> then <b>Enter</b> on the keyboard</td></tr>
         <tr data-led="connecting"><td><span class="ld a-slow"></span></td><td>slow blink</td><td>Connecting to the paired keyboard</td></tr>
         <tr data-led="idle"><td><span class="ld a-idle"></span></td><td>short flash every 3 s</td><td>Keyboard asleep: press a key on it</td></tr>
+        <tr data-led="usb"><td><span class="ld a-one"></span></td><td>one blink</td><td>Typing now goes to the USB computer (Fn+1)</td></tr>
+        <tr data-led="bt"><td><span class="ld a-two"></span></td><td>two blinks</td><td>Typing now goes to the Bluetooth device (Fn+2)</td></tr>
         <tr data-led="settings"><td><span class="ld a-triple"></span></td><td>three quick flashes every 2 s</td><td>A settings tool is connected (like this page)</td></tr>
         <tr data-led="off"><td><span class="ld"></span></td><td>off</td><td>Starting up</td></tr>
       </table>
@@ -211,6 +218,7 @@
       <span>Fn + delete = Del</span>
       <span>Fn + return = Insert</span>
       <span>Fn + esc = switch top row</span>
+      <span>Fn + 1 / Fn + 2 = type on the USB computer / the Bluetooth device (section 4)</span>
     </div>
     <div class="actions">
       <button class="btn" id="resetBtn">Reset keys to default</button>
@@ -219,8 +227,31 @@
     <div class="pop" id="pop" hidden></div>
   </section>
 
+  <section class="card off" id="btSec">
+    <div class="sec-head"><span class="num">4</span><h2>Bluetooth device</h2></div>
+    <p class="hint">The dongle can also be a Bluetooth keyboard for one more device: a computer, tablet or phone.
+      The keyboard stays connected to the dongle; <b>Fn+1</b> types on the USB computer, <b>Fn+2</b> on the Bluetooth device
+      (Fn is the key set to Fn in section 3). Both stay connected, so switching is instant.
+      Plugged into a charger instead of a computer, the dongle types on the Bluetooth device straight away.</p>
+    <div class="status">
+      <span class="dot" id="btDot"></span>
+      <span class="grow" id="btText">Connect to the dongle first (section 1)</span>
+    </div>
+    <div class="tiles" id="btTiles" hidden>
+      <div class="tile"><div class="k">Typing goes to</div><div class="v" id="tTarget">&ndash;</div><div class="d" id="tTargetD"></div></div>
+      <div class="tile"><div class="k">Device</div><div class="v" id="tHost">&ndash;</div><div class="d" id="tHostAddr"></div></div>
+      <div class="tile"><div class="k">Connected for</div><div class="v" id="tHostConn">&ndash;</div><div class="d" id="tHostConnD"></div></div>
+    </div>
+    <div class="actions">
+      <button class="btn" id="targetBtn">Type on the Bluetooth device</button>
+      <button class="btn" id="hostPairBtn">Pair a device</button>
+      <button class="btn danger" id="hostUnpairBtn">Unpair device</button>
+    </div>
+    <div class="msg" id="btMsg"></div>
+  </section>
+
   <section class="card off" id="kbSec">
-    <div class="sec-head"><span class="num">4</span><h2>Wireless Keyboard</h2></div>
+    <div class="sec-head"><span class="num">5</span><h2>Wireless Keyboard</h2></div>
     <p class="hint">Only for the older <b>Apple Wireless Keyboard</b>: the aluminium one that takes
       <b>2 &times; AA batteries</b> (model A1314). Newer Magic Keyboards with a built-in battery are not supported.
       The keyboard connects to the dongle over Bluetooth.</p>
@@ -257,6 +288,14 @@ const KB_STATE = {
   connected: ["Connected", "ok"], idle: ["Asleep \u2013 press a key on the keyboard to wake it", "warn"],
   connecting: ["Connecting\u2026", "warn"], pairing: ["Pairing \u2013 searching for a keyboard in pairing mode", "warn"],
   wait_pin: ["Type 0000 then Enter on the keyboard now", "warn"], off: ["Bluetooth starting\u2026", "warn"],
+};
+
+const HOST_STATE = {
+  none: ["No device paired \u2013 click Pair a device", ""],
+  pairing: ["Waiting for a device: on it, add a Bluetooth keyboard and choose \u201cAKB Dongle\u201d", "warn"],
+  idle: ["Paired, not connected \u2013 it connects when you type on it (Fn+2)", "warn"],
+  connecting: ["Connecting\u2026", "warn"],
+  connected: ["Connected", "ok"],
 };
 
 // --- settings model ------------------------------------------------------------------
@@ -441,8 +480,10 @@ function setMsg(id, text, isErr) {
 }
 
 function setEnabled(on) {
-  document.querySelectorAll(".key.click, #pairBtn, #unpairBtn, #resetBtn").forEach(b => b.disabled = !on);
+  document.querySelectorAll(".key.click, #pairBtn, #unpairBtn, #resetBtn, #targetBtn, #hostPairBtn, #hostUnpairBtn")
+    .forEach(b => b.disabled = !on);
   $("kbSec").classList.toggle("off", !on);
+  $("btSec").classList.toggle("off", !on);
   $("kbCard").classList.toggle("off", !on);
   if (!on) closePop();
 }
@@ -526,7 +567,38 @@ function duration(sec) {
 
 let paired = false;
 
-function showStatus(sta, name) {
+let hostPaired = false, target = "usb";
+
+function showHost(sta, name) {
+  $("btTiles").hidden = !("target" in sta);
+  if (!("target" in sta)) {   // firmware 1.0
+    $("btText").innerHTML = 'Needs dongle firmware 1.1 or later: install the ' +
+      '<a href="https://github.com/tanpinghua/akb_dongle/releases/latest">latest firmware</a>.';
+    $("btDot").className = "dot err";
+    ["targetBtn", "hostPairBtn", "hostUnpairBtn"].forEach(id => $(id).disabled = true);
+    return;
+  }
+  hostPaired = sta.host && sta.host !== "none";
+  target = sta.target;
+  const [text, cls] = HOST_STATE[sta.host_state] || [sta.host_state || "Unknown", "warn"];
+  $("btText").textContent = text;
+  $("btDot").className = "dot " + cls;
+  const toBt = target === "bt";
+  $("tTarget").textContent = toBt ? "Bluetooth device" : "USB computer";
+  $("tTargetD").textContent = toBt ? "Fn+1 for the USB computer" : (hostPaired ? "Fn+2 for the Bluetooth device" : "");
+  $("tHost").textContent = name || (hostPaired ? "Bluetooth device" : "None paired");
+  $("tHostAddr").textContent = hostPaired ? sta.host : "";
+  const conn = Number(sta.host_connected);
+  $("tHostConn").textContent = conn >= 0 ? duration(conn) : "\u2013";
+  $("tHostConnD").textContent = conn >= 0 ? "" : "Not connected";
+  $("targetBtn").textContent = toBt ? "Type on the USB computer" : "Type on the Bluetooth device";
+  $("targetBtn").disabled = !toBt && !hostPaired;
+  $("hostPairBtn").textContent = sta.host_state === "pairing" ? "Pairing\u2026" : hostPaired ? "Pair another device" : "Pair a device";
+  $("hostPairBtn").disabled = sta.host_state === "pairing";
+  $("hostUnpairBtn").disabled = !hostPaired;
+}
+
+function showStatus(sta, name, hostName) {
   // 1. Dongle
   $("dongleDot").className = "dot ok";
   $("dongleText").textContent = "Connected to the dongle (USB)";
@@ -535,7 +607,7 @@ function showStatus(sta, name) {
   $("tUp").textContent = sta.uptime ? duration(sta.uptime) : "\u2013";
   $("tReset").textContent = sta.reset ? "Last start: " + sta.reset.replace(/-/g, " ") : "";
 
-  // 2. Wireless keyboard
+  // 5. Wireless keyboard
   paired = !!sta.keyboard && sta.keyboard !== "none";
   let [text, cls] = KB_STATE[sta.state] || [sta.state || "Unknown", "warn"];
   if (sta.state === "idle" && !paired) [text, cls] = ["No keyboard paired \u2013 click Pair keyboard", "err"];
@@ -559,8 +631,12 @@ function showStatus(sta, name) {
   $("pairBtn").textContent = paired ? "Pair new keyboard" : "Pair keyboard";
   $("unpairBtn").disabled = !paired;
 
-  // 4. What the dongle LED shows now (same priority as the firmware; this page is a settings tool)
-  const ledNow = (sta.state === "pairing" || sta.state === "wait_pin") ? sta.state : "settings";
+  // 4. Bluetooth device
+  showHost(sta, hostName);
+
+  // What the dongle LED shows now (same priority as the firmware; this page is a settings tool)
+  const ledNow = (sta.state === "pairing" || sta.state === "wait_pin") ? sta.state
+    : sta.host_state === "pairing" ? "pairing" : "settings";
   document.querySelectorAll("tr[data-led]").forEach(tr => tr.classList.toggle("now", tr.dataset.led === ledNow));
   const led = $("capsLed");
   if (led) led.classList.toggle("on", sta.caps === "1");
@@ -570,7 +646,8 @@ async function refresh(quiet) {
   const lines = await command("status", undefined, quiet);
   const sta = lines.find(l => l.startsWith("STA "));
   const kbn = lines.find(l => l.startsWith("KBN "));
-  if (sta) showStatus(kv(sta), kbn ? kbn.slice(4).trim() : "");
+  const hsn = lines.find(l => l.startsWith("HSN "));
+  if (sta) showStatus(kv(sta), kbn ? kbn.slice(4).trim() : "", hsn ? hsn.slice(4).trim() : "");
   showConfig(kv(lines[lines.length - 1]));
 }
 
@@ -587,7 +664,7 @@ async function openPort(p) {
   $("connectBtn").textContent = "Disconnect";
   if (!$("msg").classList.contains("err")) setMsg("msg", "");
   setEnabled(true);
-  $("unpairBtn").disabled = !paired;
+  await refresh(true);   // button states that depend on the status
   clearInterval(pollTimer);
   pollTimer = setInterval(() => refresh(true).catch(() => {}), 3000);
 }
@@ -605,6 +682,10 @@ function disconnected(text) {
   $("kbDot").className = "dot";
   $("kbTiles").hidden = true;
   setMsg("kbMsg", "");
+  $("btText").textContent = "Connect to the dongle first (section 1)";
+  $("btDot").className = "dot";
+  $("btTiles").hidden = true;
+  setMsg("btMsg", "");
   setMsg("actionMsg", "");
   document.querySelectorAll("tr[data-led]").forEach(tr => tr.classList.remove("now"));
   setEnabled(false);
@@ -668,7 +749,7 @@ $("pairBtn").addEventListener("click", async () => {
 
 $("unpairBtn").addEventListener("click", async () => {
   if (!confirm("Unpair the keyboard?\n\nThe dongle forgets this keyboard, disconnects it and starts looking " +
-               "for a keyboard to pair.\n\nTo pair the keyboard with another computer instead, " +
+               "for a keyboard to pair. A Bluetooth device (section 4) stays paired.\n\nTo pair the keyboard with another computer instead, " +
                "unplug the dongle first.")) return;
   try {
     await command("unpair", okOrErr);
@@ -676,6 +757,36 @@ $("unpairBtn").addEventListener("click", async () => {
       "then hold its power button until its light blinks, and type <b>0000</b> then <b>Enter</b> when asked.");
     refresh(true).catch(() => {});
   } catch (e) { setMsg("kbMsg", explainError(e), true); }
+});
+
+$("targetBtn").addEventListener("click", async () => {
+  try {
+    await command("target " + (target === "bt" ? "usb" : "bt"), okOrErr);
+    setMsg("btMsg", target === "bt" ? "The keyboard types on the USB computer again."
+      : "The keyboard now types on the Bluetooth device. Press <b>Fn+1</b> on the keyboard (or use this button) to come back.");
+    refresh(true).catch(() => {});
+  } catch (e) { setMsg("btMsg", explainError(e), true); }
+});
+
+$("hostPairBtn").addEventListener("click", async () => {
+  if (hostPaired && !confirm("Pair another device?\n\nThe device that pairs next replaces the current one. " +
+                             "If none pairs within 2 minutes, the current one stays.")) return;
+  try {
+    await command("host pair", okOrErr);
+    setMsg("btMsg", "On the device, open its Bluetooth settings, add a new device (keyboard) and choose " +
+      "<b>AKB Dongle</b>. The dongle waits 2 minutes.");
+    refresh(true).catch(() => {});
+  } catch (e) { setMsg("btMsg", explainError(e), true); }
+});
+
+$("hostUnpairBtn").addEventListener("click", async () => {
+  if (!confirm("Unpair the Bluetooth device?\n\nThe dongle forgets it and typing stays on the USB computer. " +
+               "Also remove \u201cAKB Dongle\u201d from that device's Bluetooth list.")) return;
+  try {
+    await command("host unpair", okOrErr);
+    setMsg("btMsg", "Device unpaired. Remove <b>AKB Dongle</b> from its Bluetooth list too.");
+    refresh(true).catch(() => {});
+  } catch (e) { setMsg("btMsg", explainError(e), true); }
 });
 
 drawKeyboard();

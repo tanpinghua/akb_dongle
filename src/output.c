@@ -7,6 +7,8 @@
 #include "output.h"
 #include "usb_hid.h"
 
+#define USB_WAIT_MS 4000   // start-up: time for a computer to set up the USB port
+
 static const uint8_t no_keys[6];
 
 static out_target_t target = OUT_USB;
@@ -66,4 +68,14 @@ void usb_hid_leds_changed_cb(uint8_t leds) {
 
 void out_bt_leds_changed(uint8_t leds) {
     if (target == OUT_BT) bt_keyboard_set_leds(leds);
+}
+
+void out_task(void) {
+    static bool checked;
+    if (checked || to_ms_since_boot(get_absolute_time()) < USB_WAIT_MS) return;
+    checked = true;
+    if (!usb_hid_mounted() && bt_out_paired() && target == OUT_USB) {
+        printf("No computer on USB: typing goes to the Bluetooth device\n");
+        out_select(OUT_BT);
+    }
 }

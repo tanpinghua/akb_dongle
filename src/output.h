@@ -32,4 +32,9 @@ uint8_t out_leds(void);
 // Called by bt_out.c when the Bluetooth device sets its keyboard LEDs.
 void out_bt_leds_changed(uint8_t leds);
 
+// Call from the main loop. A few seconds after start-up, if no computer has set up the
+// USB port (the dongle runs from a charger) and a Bluetooth device is paired, typing
+// goes to the Bluetooth device.
+void out_task(void);
+
 #endif
