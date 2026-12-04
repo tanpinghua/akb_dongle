@@ -6,7 +6,7 @@
 #include "tusb.h"
 #include "btstack_tlv.h"
 #include "keymap.h"
-#include "usb_hid.h"
+#include "output.h"
 
 // --- stubs -------------------------------------------------------------------------
 static uint8_t tlv_data[64];
@@ -30,9 +30,11 @@ static const btstack_tlv_t tlv_impl = { .get_tag = tlv_get, .store_tag = tlv_sto
 void btstack_tlv_get_instance(const btstack_tlv_t **tlv, void **ctx) { *tlv = &tlv_impl; *ctx = NULL; }
 
 static uint8_t out_mods, out_keys[6];
-static uint16_t out_consumer;
-void usb_hid_keyboard(uint8_t m, const uint8_t k[6]) { out_mods = m; memcpy(out_keys, k, 6); }
-void usb_hid_consumer(uint16_t u) { out_consumer = u; }
+static uint16_t got_consumer;
+static int selected = -1;
+void out_keyboard(uint8_t m, const uint8_t k[6]) { out_mods = m; memcpy(out_keys, k, 6); }
+void out_consumer(uint16_t u) { got_consumer = u; }
+void out_select(out_target_t t) { selected = (int)t; }
 
 // --- helpers -------------------------------------------------------------------------
 #define LCTRL  KEYBOARD_MODIFIER_LEFTCTRL
@@ -49,13 +51,13 @@ static void press(uint8_t mods, bool fn, uint8_t key, uint8_t want_mods, uint8_t
     uint16_t cons = 0;
     if (key == 0xB8) { keys[0] = 0; cons = 0xB8; }   // Eject arrives as a consumer usage
     keymap_update(mods, keys, 6, fn, cons);
-    if (out_mods != want_mods || out_keys[0] != want_key || out_consumer != want_cons) {
+    if (out_mods != want_mods || out_keys[0] != want_key || got_consumer != want_cons) {
         fprintf(stderr, "FAIL: in mods=%02x fn=%d key=%02x -> mods=%02x key=%02x cons=%04x, want %02x %02x %04x\n",
-               mods, fn, key, out_mods, out_keys[0], out_consumer, want_mods, want_key, want_cons);
+               mods, fn, key, out_mods, out_keys[0], got_consumer, want_mods, want_key, want_cons);
         assert(0);
     }
     keymap_update(0, (uint8_t[6]){0}, 6, false, 0);
-    assert(out_mods == 0 && out_keys[0] == 0 && out_consumer == 0);
+    assert(out_mods == 0 && out_keys[0] == 0 && got_consumer == 0);
 }
 
 static void set(const char *n, const char *v) {
@@ -122,6 +124,15 @@ int main(void) {
     bool before = keymap_config()->fkeys_first;
     press(RGUI, false, HID_KEY_ESCAPE, 0, 0, 0);                    // right Cmd is Fn now
     assert(keymap_config()->fkeys_first == !before);
+
+    // 6b. Fn+1 / Fn+2 pick where typing goes; the digit itself isn't typed
+    press(RGUI, false, HID_KEY_2, 0, 0, 0);
+    assert(selected == OUT_BT);
+    press(RGUI, false, HID_KEY_1, 0, 0, 0);
+    assert(selected == OUT_USB);
+    selected = -1;
+    press(0, false, HID_KEY_2, 0, HID_KEY_2, 0);                     // without Fn: just "2"
+    assert(selected == -1);
 
     // 7. Key press counter: presses count, releases and held keys don't
     uint32_t n0 = keymap_press_count();

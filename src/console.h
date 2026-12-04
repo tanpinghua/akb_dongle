@@ -8,11 +8,15 @@
 //   set <name> <value>      -> OK + CFG line, or ERR <reason>
 //   reset                   -> OK + CFG line (all settings back to default)
 //   status                  -> human-readable lines, "STA state=... keyboard=... battery=... connected=...
-//                              caps=... uptime=... reset=... fw=...", "KBN <keyboard name>"
-//                              (if known) and the CFG line
+//                              caps=... uptime=... reset=... fw=... target=usb|bt host=<addr|none>
+//                              host_state=none|pairing|idle|connecting|connected host_connected=<s|-1>",
+//                              "KBN <keyboard name>", "HSN <Bluetooth device name>" (if known)
+//                              and the CFG line
+//   target usb|bt           -> OK target=..., or ERR
+//   host pair|unpair|connect -> OK  (the device that uses the dongle as a Bluetooth keyboard)
 //   pair | unpair | raw | boot | help
 //
-// One-letter shortcuts: s=status p=pair f=unpair r=raw b=boot h=help
+// One-letter shortcuts: s=status p=pair f=unpair t=target r=raw b=boot h=help
 
 void console_set_reset_reason(const char *reason);
 

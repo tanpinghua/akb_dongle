@@ -4,7 +4,7 @@
 #include "tusb.h"
 #include "btstack_tlv.h"
 #include "keymap.h"
-#include "usb_hid.h"
+#include "output.h"
 
 #define TLV_TAG_CONFIG  0x43464731u  // 'CFG1'
 #define CONFIG_VERSION  2
@@ -214,6 +214,14 @@ static void translate(uint8_t key, bool fn, held_key_t *h) {
             printf("Top row: %s\n", config.fkeys_first ? "fkeys" : "media");
             h->out_key = 0;  // swallow
             break;
+        case HID_KEY_1:           // type on the USB computer
+            out_select(OUT_USB);
+            h->out_key = 0;
+            break;
+        case HID_KEY_2:           // type on the Bluetooth device
+            out_select(OUT_BT);
+            h->out_key = 0;
+            break;
         case HID_KEY_BACKSPACE:   h->out_key = HID_KEY_DELETE;    break;
         case HID_KEY_ENTER:       h->out_key = HID_KEY_INSERT;    break;
         case HID_KEY_ARROW_UP:    h->out_key = HID_KEY_PAGE_UP;   break;
@@ -295,17 +303,17 @@ void keymap_update(uint8_t modifiers, const uint8_t *keys, int num_keys, bool fn
         press_count++;
     }
 
-    // Build USB reports
+    // Build the reports
     uint8_t out_keys[6] = {0};
     int nk = 0;
-    uint16_t out_consumer = consumer;  // other consumer keys pass straight through
+    uint16_t cons = consumer;  // other consumer keys pass straight through
     for (int i = 0; i < num_held; i++) {
         if (held[i].out_key && nk < 6) out_keys[nk++] = held[i].out_key;
-        if (held[i].out_consumer) out_consumer = held[i].out_consumer;  // latest press wins
+        if (held[i].out_consumer) cons = held[i].out_consumer;  // latest press wins
     }
 
-    usb_hid_keyboard(modifiers, out_keys);
-    usb_hid_consumer(out_consumer);
+    out_keyboard(modifiers, out_keys);
+    out_consumer(cons);
 }
 
 uint32_t keymap_press_count(void) {
@@ -315,6 +323,6 @@ uint32_t keymap_press_count(void) {
 void keymap_release_all(void) {
     num_held = 0;
     prev_modifiers = 0;
-    usb_hid_keyboard(0, (const uint8_t[6]){0});
-    usb_hid_consumer(0);
+    out_keyboard(0, (const uint8_t[6]){0});
+    out_consumer(0);
 }

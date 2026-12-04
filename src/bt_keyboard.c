@@ -11,7 +11,9 @@
 #include <stdio.h>
 #include <string.h>
 #include "btstack.h"
+#include "bt_demux.h"
 #include "bt_keyboard.h"
+#include "bt_out.h"
 #include "keymap.h"
 
 #define PAIRING_PIN              "0000"
@@ -100,6 +102,7 @@ static void reset_key_state(void) {
     keymap_release_all();
 }
 
+// The stored pairing that isn't the Bluetooth device's (bt_out.c) is the keyboard.
 static bool load_stored_keyboard(void) {
     btstack_link_key_iterator_t it;
     bd_addr_t addr;
@@ -108,7 +111,7 @@ static bool load_stored_keyboard(void) {
     bool found = false;
     if (!gap_link_key_iterator_init(&it)) return false;
     while (gap_link_key_iterator_get_next(&it, addr, key, &type)) {
-        if (!found) {
+        if (!found && !bt_out_is_host(addr)) {
             bd_addr_copy(keyboard_addr, addr);
             found = true;
         }
@@ -640,10 +643,12 @@ static void packet_handler(uint8_t packet_type, uint16_t channel, uint8_t *packe
             break;
 
         case HCI_EVENT_USER_CONFIRMATION_REQUEST:
+            // A keyboard while pairing one, or the device pairing with us as a keyboard (bt_out.c)
             hci_event_user_confirmation_request_get_bd_addr(packet, addr);
-            if (pairing) {
+            if (pairing || bt_out_accepts_pairing(addr)) {
                 gap_ssp_confirmation_response(addr);
             } else {
+                printf("Pairing request from %s refused (not in pairing mode)\n", bd_addr_to_str(addr));
                 gap_ssp_confirmation_negative(addr);
             }
             break;
@@ -663,11 +668,12 @@ void bt_keyboard_init(void) {
     l2cap_init();
     sdp_init();  // lets the keyboard query us (some keyboards do on reconnect)
 
+    bt_demux_begin(BT_DEMUX_KEYBOARD);   // shares the HID channels with bt_out.c
     hid_host_init(hid_descriptor_storage, sizeof(hid_descriptor_storage));
     hid_host_register_packet_handler(packet_handler);
 
     gap_set_local_name("AKB Dongle 00:00:00:00:00:00");
-    gap_set_class_of_device(0x000104);  // Computer, desktop
+    // Class of device: set by bt_out.c (a keyboard, for the device it pairs with)
     gap_set_default_link_policy_settings(LM_LINK_POLICY_ENABLE_SNIFF_MODE | LM_LINK_POLICY_ENABLE_ROLE_SWITCH);
     hci_set_master_slave_policy(HCI_ROLE_MASTER);
     gap_ssp_set_io_capability(SSP_IO_CAPABILITY_DISPLAY_ONLY);
@@ -679,8 +685,14 @@ void bt_keyboard_init(void) {
 
     hci_event_callback_registration.callback = &packet_handler;
     hci_add_event_handler(&hci_event_callback_registration);
+}
 
+void bt_keyboard_power_on(void) {
     hci_power_control(HCI_POWER_ON);
+}
+
+bool bt_keyboard_is_keyboard(const bd_addr_t addr) {
+    return have_keyboard && bd_addr_cmp(addr, keyboard_addr) == 0;
 }
 
 bt_kb_status_t bt_keyboard_status(void) {
@@ -707,10 +719,27 @@ void bt_keyboard_start_pairing(void) {
     }
 }
 
+// Delete every stored pairing except the Bluetooth device's (bt_out.c).
+static void delete_keyboard_link_keys(void) {
+    bd_addr_t addrs[8];
+    int n = 0;
+    btstack_link_key_iterator_t it;
+    bd_addr_t addr;
+    link_key_t key;
+    link_key_type_t type;
+    if (gap_link_key_iterator_init(&it)) {
+        while (gap_link_key_iterator_get_next(&it, addr, key, &type) && n < 8) {
+            if (!bt_out_is_host(addr)) bd_addr_copy(addrs[n++], addr);
+        }
+        gap_link_key_iterator_done(&it);
+    }
+    for (int i = 0; i < n; i++) gap_drop_link_key_for_bd_addr(addrs[i]);
+}
+
 void bt_keyboard_unpair(void) {
     if (state == ST_OFF) return;
-    printf("Unpairing: forgetting all keyboards.\n");
-    gap_delete_all_link_keys();
+    printf("Unpairing: forgetting the keyboard.\n");
+    delete_keyboard_link_keys();
     have_keyboard = false;
     reconnect_left = 0;
     battery_percent = -1;

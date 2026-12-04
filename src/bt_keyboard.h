@@ -13,16 +13,22 @@ typedef enum {
     BT_KB_CONNECTED,
 } bt_kb_status_t;
 
-// Set up BTstack (call after cyw43_arch_init) and power on Bluetooth.
+#include "btstack.h"
+
+// Set up BTstack (call after cyw43_arch_init), then bt_out_init(), then power on.
 void bt_keyboard_init(void);
+void bt_keyboard_power_on(void);
+
+// addr is the paired keyboard.
+bool bt_keyboard_is_keyboard(const bd_addr_t addr);
 
 bt_kb_status_t bt_keyboard_status(void);
 
 // Look for a new keyboard (the old pairing is kept until a new one succeeds).
 void bt_keyboard_start_pairing(void);
 
-// Forget all paired keyboards, disconnect, and look for a new keyboard (pairing mode
-// without time limit, as with no keyboard paired at all).
+// Forget the paired keyboard (not the Bluetooth device of bt_out.h), disconnect, and look
+// for a new keyboard (pairing mode without time limit, as with no keyboard paired at all).
 void bt_keyboard_unpair(void);
 
 // Push PC keyboard LEDs (USB bitmap: NumLock=bit0, CapsLock=bit1, ...) to the keyboard.

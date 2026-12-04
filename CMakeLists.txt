@@ -23,13 +23,20 @@ pico_sdk_init()
 add_executable(akb_dongle
     src/main.c
     src/bt_keyboard.c
+    src/bt_demux.c
+    src/bt_out.c
     src/console.c
     src/keymap.c
+    src/output.c
     src/usb_hid.c
     src/usb_descriptors.c
 )
 
 target_include_directories(akb_dongle PRIVATE ${CMAKE_CURRENT_LIST_DIR}/src)
+
+# hid_host (Apple keyboard) and hid_device (the dongle as a keyboard for a second device)
+# both register the HID L2CAP services; src/bt_demux.c shares them (see bt_demux.h).
+target_link_options(akb_dongle PRIVATE -Wl,--wrap=l2cap_register_service)
 
 target_compile_options(akb_dongle PRIVATE -Wall -Wextra -Wno-unused-parameter)
 target_compile_definitions(akb_dongle PRIVATE
@@ -50,5 +57,5 @@ target_link_libraries(akb_dongle
 pico_enable_stdio_usb(akb_dongle 0)
 pico_enable_stdio_uart(akb_dongle 1)
 
-pico_set_program_name(akb_dongle "AKB Dongle: Bluetooth Apple keyboard to USB")
+pico_set_program_name(akb_dongle "AKB Dongle: Bluetooth Apple keyboard to USB and Bluetooth")
 pico_add_extra_outputs(akb_dongle)

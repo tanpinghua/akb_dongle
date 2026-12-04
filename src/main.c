@@ -7,7 +7,9 @@
 //   slow blink   connecting to the paired keyboard
 //   short blip   waiting for the paired keyboard (press a key on it to wake it)
 //   triple blip  a settings tool (web page / dongle_config.py) has the console open
-// Priority: button > pairing > settings tool > keyboard status.
+//   1 / 2 blinks just switched typing to the USB computer / the Bluetooth device (Fn+1 / Fn+2)
+// Pairing a Bluetooth device (console: host pair) blinks fast like pairing a keyboard.
+// Priority: button > pairing > switch > settings tool > keyboard status.
 //
 // BOOTSEL button (action happens on release; the LED shows what you'll get):
 //   hold >= 8 s (LED fast blink)  unpair the keyboard; the dongle then looks for a new one
@@ -28,12 +30,15 @@
 #include "hardware/structs/ioqspi.h"
 #include "hardware/structs/sio.h"
 #include "bt_keyboard.h"
+#include "bt_out.h"
 #include "console.h"
+#include "output.h"
 #include "keymap.h"
 #include "usb_hid.h"
 
 #define HOLD_UNPAIR_MS 8000
 #define KEY_BLINK_MS  60     // LED goes off this long on each key press while connected
+#define SWITCH_SHOW_MS 1200  // LED shows the new target this long after Fn+1 / Fn+2
 
 // --- BOOTSEL button (shares the flash chip-select pin, so this must run from RAM) ---
 
@@ -95,7 +100,8 @@ static void led_task(void) {
 
     // Pairing patterns win over the settings-tool pattern
     bt_kb_status_t st = bt_keyboard_status();
-    bool pairing_now = st == BT_KB_PAIRING || st == BT_KB_WAIT_PIN;
+    bool pairing_now = st == BT_KB_PAIRING || st == BT_KB_WAIT_PIN || bt_out_pairing();
+    uint32_t since_switch = out_ms_since_switch();
 
     uint32_t presses = keymap_press_count();
     if (presses != seen_presses) {
@@ -107,6 +113,12 @@ static void led_task(void) {
         want = (t / 100) % 2;                       // release now -> unpair
     } else if (held_ms > 0) {
         want = false;                               // keep holding...
+    } else if (bt_out_pairing() && st != BT_KB_PAIRING && st != BT_KB_WAIT_PIN) {
+        want = (t / 150) % 2;                       // pairing a Bluetooth device
+    } else if (!pairing_now && since_switch < SWITCH_SHOW_MS) {
+        // just switched: blinks after a short gap, 1 = USB computer, 2 = Bluetooth device
+        uint32_t blinks = out_target() == OUT_BT ? 2 : 1;
+        want = (since_switch / 150) % 2 == 1 && since_switch / 300 < blinks;
     } else if (!pairing_now && usb_console_open()) {
         uint32_t p = t % 2000;                      // triple blip: settings tool connected
         want = p < 600 && (p % 200) < 80;
@@ -124,12 +136,6 @@ static void led_task(void) {
         led_on = want;
         cyw43_arch_gpio_put(CYW43_WL_GPIO_LED_PIN, led_on);
     }
-}
-
-// --- callbacks from usb_hid.c ----------------------------------------------------------
-
-void usb_hid_leds_changed_cb(uint8_t leds) {
-    bt_keyboard_set_leds(leds);
 }
 
 // ---------------------------------------------------------------------------------------
@@ -157,7 +163,9 @@ int main(void) {
     printf("\nAKB Dongle starting\n");
 
     keymap_init();       // reads Fn mode from flash (TLV is set up by cyw43_arch_init)
-    bt_keyboard_init();
+    bt_keyboard_init();  // the Apple keyboard side
+    bt_out_init();       // the dongle as a Bluetooth keyboard for a second device
+    bt_keyboard_power_on();
 
     watchdog_enable(5000, true);
 

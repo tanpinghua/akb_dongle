@@ -4,7 +4,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-// Translates the Apple keyboard's state (including Fn and Eject) into USB reports,
+// Translates the Apple keyboard's state (including Fn and Eject) into keyboard reports,
 // according to user settings stored in flash.
 //
 // Special keys can each be set to send something else (settings named after the key):
@@ -17,7 +17,8 @@
 //   fkeys:                       F1-F12 plain; Fn+Fx = media function
 //   Fn+Esc toggles between the two.
 // Always: Fn+Left/Right/Up/Down = Home/End/PageUp/PageDown, Fn+Backspace = Delete,
-//         Fn+Enter = Insert.  ("Fn" = whichever key is set to send fn.)
+//         Fn+Enter = Insert, Fn+1 = type on the USB computer, Fn+2 = type on the
+//         Bluetooth device (output.h).  ("Fn" = whichever key is set to send fn.)
 
 typedef enum {
     KEY_TARGET_CTRL = 0,
