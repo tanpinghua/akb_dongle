@@ -9,6 +9,7 @@
 
 #define USB_WAIT_MS   4000    // start-up: time for a computer to set up the USB port
 #define LINGER_MS     3000    // a Bluetooth device not typed on is disconnected after this
+#define FAST_RETRY_MS 30000   // after a switch, retry a failed connection at once for this long
 
 static const uint8_t no_keys[6];
 
@@ -93,7 +94,10 @@ void out_task(void) {
 
     // Typing goes to a paired device that isn't connected (off, out of range): stay on it
     // and keep trying (every 10 s after a failure), so it connects as soon as it is back
-    if (target != OUT_USB && bt_out_status(target) == BT_OUT_IDLE) bt_out_connect(target, false);
+    // (right after a switch: at once, the device may just have missed the call)
+    if (target != OUT_USB && bt_out_status(target) == BT_OUT_IDLE) {
+        bt_out_connect(target, out_ms_since_switch() < FAST_RETRY_MS);
+    }
 
     // The other Bluetooth devices: disconnect them a moment after their last key (also one
     // that connected by itself), so their own on-screen keyboards work

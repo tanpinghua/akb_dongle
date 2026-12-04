@@ -164,7 +164,7 @@ int main(void) {
 
     keymap_init();       // reads Fn mode from flash (TLV is set up by cyw43_arch_init)
     bt_keyboard_init();  // the Apple keyboard side
-    bt_out_init();       // the dongle as a Bluetooth keyboard for a second device
+    bt_out_init();       // the dongle as a Bluetooth keyboard for devices 2-4
     bt_keyboard_power_on();
 
     watchdog_enable(5000, true);

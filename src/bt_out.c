@@ -540,9 +540,10 @@ void bt_out_init(void) {
     // Show up as a keyboard to other devices (major class peripheral, minor keyboard)
     gap_set_class_of_device(0x000540);
 
-    // Give up on a device that doesn't answer after 5 s (the Bluetooth default; BTstack
-    // uses 15 s): while the radio calls a device that is off, nothing else can connect to us
-    gap_set_page_timeout(0x2000);
+    // Give up on a device that doesn't answer after 10 s (BTstack: 15 s). Phones listen for
+    // calls every 1.28 or 2.56 s but sometimes not for several seconds (5 s was too short);
+    // while calling a device that is off, nothing else can connect to us, so not longer
+    gap_set_page_timeout(0x4000);
 
     hid_sdp_record_t params = {
         .hid_device_subclass = 0x2540,     // keyboard
