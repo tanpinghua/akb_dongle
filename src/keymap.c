@@ -16,6 +16,8 @@
 
 #define MAX_HELD 8
 
+#define PAIR_HOLD_MS 3000   // hold Fn+2..Fn+4 this long: pair a (new) device for that number
+
 // Version 1 (two swap flags) - still read so existing settings carry over
 typedef struct __attribute__((packed)) {
     uint8_t version;
@@ -44,6 +46,11 @@ static held_key_t held[MAX_HELD];
 static int num_held;
 static keymap_config_t config;
 static uint32_t press_count;        // physical key presses so far (for the activity blink)
+// Fn+2..Fn+4 being held (to pair after PAIR_HOLD_MS)
+static uint8_t  hold_key;           // physical key, 0 = none
+static int      hold_target;
+static bool     hold_timing;        // hold_start_ms is set (by keymap_task)
+static uint32_t hold_start_ms;
 static uint8_t prev_modifiers;
 
 // Media function printed on the A1314's F-row (0 = none, stays a plain F-key)
@@ -219,6 +226,11 @@ static void translate(uint8_t key, bool fn, held_key_t *h) {
         case HID_KEY_3:
         case HID_KEY_4:
             out_select(OUT_USB + (key - HID_KEY_1));
+            if (key != HID_KEY_1) {   // held long enough, it pairs (see keymap_task)
+                hold_key = key;
+                hold_target = OUT_USB + (key - HID_KEY_1);
+                hold_timing = false;
+            }
             h->out_key = 0;
             break;
         case HID_KEY_BACKSPACE:   h->out_key = HID_KEY_DELETE;    break;
@@ -288,6 +300,7 @@ void keymap_update(uint8_t modifiers, const uint8_t *keys, int num_keys, bool fn
             if (in_keys[j] == held[i].in) { still_down = true; break; }
         }
         if (still_down) held[n++] = held[i];
+        else if (held[i].in == hold_key) hold_key = 0;   // released before the pairing hold
     }
     num_held = n;
 
@@ -319,7 +332,20 @@ uint32_t keymap_press_count(void) {
     return press_count;
 }
 
+void keymap_task(uint32_t now_ms) {
+    if (!hold_key) return;
+    if (!hold_timing) {
+        hold_start_ms = now_ms;
+        hold_timing = true;
+    } else if (now_ms - hold_start_ms >= PAIR_HOLD_MS) {
+        hold_key = 0;
+        printf("Fn+%d held: pairing\n", hold_target);
+        out_pair(hold_target);
+    }
+}
+
 void keymap_release_all(void) {
+    hold_key = 0;
     num_held = 0;
     prev_modifiers = 0;
     out_keyboard(0, (const uint8_t[6]){0});

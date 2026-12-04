@@ -672,7 +672,7 @@ void bt_keyboard_init(void) {
     hid_host_init(hid_descriptor_storage, sizeof(hid_descriptor_storage));
     hid_host_register_packet_handler(packet_handler);
 
-    gap_set_local_name("AKB Dongle 00:00:00:00:00:00");
+    gap_set_local_name("AKB Dongle");   // bt_out.c adds " (BT2)" etc. for the Bluetooth devices
     // Class of device: set by bt_out.c (a keyboard, for the device it pairs with)
     gap_set_default_link_policy_settings(LM_LINK_POLICY_ENABLE_SNIFF_MODE | LM_LINK_POLICY_ENABLE_ROLE_SWITCH);
     hci_set_master_slave_policy(HCI_ROLE_MASTER);

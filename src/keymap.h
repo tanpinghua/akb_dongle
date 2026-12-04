@@ -52,6 +52,9 @@ void keymap_update(uint8_t modifiers, const uint8_t *keys, int num_keys, bool fn
 // Release everything (e.g. on Bluetooth disconnect).
 void keymap_release_all(void);
 
+// Call from the main loop: Fn+2..Fn+4 held for 3 s starts pairing for that number.
+void keymap_task(uint32_t now_ms);
+
 // Number of physical key presses seen (any key, Fn and modifiers included; releases don't count).
 uint32_t keymap_press_count(void);
 

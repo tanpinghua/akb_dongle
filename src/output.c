@@ -57,6 +57,11 @@ bool out_select(int t) {
     return true;
 }
 
+void out_pair(int t) {
+    if (t == OUT_USB || !bt_out_valid(t)) return;
+    bt_out_start_pairing(t);   // (again: restarts the 2 minutes)
+}
+
 int out_target(void) {
     return target;
 }

@@ -35,6 +35,8 @@ static int selected = -1;
 void out_keyboard(uint8_t m, const uint8_t k[6]) { out_mods = m; memcpy(out_keys, k, 6); }
 void out_consumer(uint16_t u) { got_consumer = u; }
 bool out_select(int t) { selected = t; return true; }
+static int paired_target = -1;
+void out_pair(int t) { paired_target = t; }
 
 // --- helpers -------------------------------------------------------------------------
 #define LCTRL  KEYBOARD_MODIFIER_LEFTCTRL
@@ -139,6 +141,31 @@ int main(void) {
     selected = -1;
     press(0, false, HID_KEY_2, 0, HID_KEY_2, 0);                     // without Fn: just "2"
     assert(selected == -1);
+
+    // 6c. Holding Fn+2..Fn+4 for 3 s pairs for that number; Fn+1 doesn't; releasing earlier doesn't
+    keymap_update(RGUI, (uint8_t[6]){HID_KEY_3}, 6, false, 0);
+    assert(selected == 3);
+    keymap_task(1000);                                               // starts timing
+    keymap_task(3999);
+    assert(paired_target == -1);
+    keymap_update(0, (uint8_t[6]){HID_KEY_3}, 6, false, 0);          // Fn let go, 3 still held: counts
+    keymap_task(4000);
+    assert(paired_target == 3);
+    paired_target = -1;
+    keymap_task(9000);                                               // only once
+    assert(paired_target == -1);
+    keymap_update(0, (uint8_t[6]){0}, 6, false, 0);
+    keymap_update(RGUI, (uint8_t[6]){HID_KEY_2}, 6, false, 0);       // released after 2.9 s
+    keymap_task(10000);
+    keymap_task(12900);
+    keymap_update(RGUI, (uint8_t[6]){0}, 6, false, 0);
+    keymap_task(20000);
+    assert(paired_target == -1 && selected == 2);
+    keymap_update(RGUI, (uint8_t[6]){HID_KEY_1}, 6, false, 0);       // Fn+1 held: nothing
+    keymap_task(20000);
+    keymap_task(30000);
+    assert(paired_target == -1 && selected == OUT_USB);
+    keymap_update(0, (uint8_t[6]){0}, 6, false, 0);
 
     // 7. Key press counter: presses count, releases and held keys don't
     uint32_t n0 = keymap_press_count();

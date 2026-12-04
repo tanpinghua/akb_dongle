@@ -12,8 +12,9 @@ computers, while it stays the USB keyboard of the computer it is plugged into.
 - Key remapping and the Caps Lock light follow the device you type on.
 - Pair them in the [settings page](https://tanpinghua.github.io/akb_dongle/), section
   **4 Bluetooth devices** (or `dongle_config.py host-pair 2`): on the device, add a Bluetooth
-  keyboard and choose **AKB Dongle**. Or press Fn + a free number: the dongle goes into pairing
-  mode for it. They reconnect by themselves.
+  keyboard and choose **AKB Dongle (BT2)** (BT3, BT4: the name shows the number, so each device
+  lists the dongle with its own number). Or on the keyboard: hold **Fn + the number for 3 s**
+  (also to pair a device again), or press Fn + a free number.
 - Powered from a charger instead of a computer, the dongle types on the first Bluetooth device.
 - Unpairing the keyboard keeps the Bluetooth devices, and the other way round.
 

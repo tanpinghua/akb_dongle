@@ -240,7 +240,7 @@
       <span>Fn + delete = Del</span>
       <span>Fn + return = Insert</span>
       <span>Fn + esc = switch top row</span>
-      <span>Fn + 1&hellip;4 = type on the USB computer (1) or Bluetooth device 2&ndash;4 (section 4)</span>
+      <span>Fn + 1&hellip;4 = type on the USB computer (1) or Bluetooth device 2&ndash;4 (section 4); hold Fn + 2&hellip;4 for 3 s to pair a device there</span>
     </div>
     <div class="actions">
       <button class="btn" id="resetBtn">Reset keys to default</button>
@@ -254,8 +254,10 @@
     <p class="hint">The dongle can also be a Bluetooth keyboard for up to three more devices: computers, tablets or phones.
       <b>Fn+1</b> types on the USB computer, <b>Fn+2</b>, <b>Fn+3</b> and <b>Fn+4</b> on Bluetooth device 2, 3 and 4
       (Fn is the key set to Fn in section 3). The dongle connects to the device you switch to (1&ndash;3 s; what you type
-      meanwhile arrives once it is connected) and disconnects from the others, so their own on-screen keyboards work. Fn + a number with no device yet goes into pairing mode for it: add a
-      Bluetooth keyboard on the device and choose <b>AKB Dongle</b> within 2 minutes (Fn + the number again restarts it).
+      meanwhile arrives once it is connected) and disconnects from the others, so their own on-screen keyboards work.
+      To pair a device as number 2, 3 or 4: click <b>Pair</b> below, press Fn + that number if it has no device yet, or
+      <b>hold</b> Fn + the number for 3 seconds (to pair again, or pair another device there). Then add a Bluetooth keyboard on
+      the device and choose <b>AKB Dongle (BT2)</b> (BT3, BT4) within 2 minutes; that name tells each device its number.
       Plugged into a charger instead of a computer, the dongle types on the first Bluetooth device.</p>
     <div class="status">
       <span class="dot" id="btDot"></span>
@@ -312,7 +314,7 @@ const KB_STATE = {
 const DEVS = [2, 3, 4];   // Bluetooth device numbers (Fn+2..Fn+4)
 const DEV_STATE = {
   none: ["", ""],
-  pairing: ["Waiting: on the device, add a Bluetooth keyboard and choose \u201cAKB Dongle\u201d", "warn"],
+  pairing: ["Waiting: on the device, add a Bluetooth keyboard and choose \u201cAKB Dongle (BT{n})\u201d", "warn"],
   idle: ["Paired \u2013 connects when you switch to it", ""],
   connecting: ["Connecting\u2026", "warn"],
   connected: ["Connected", "ok"],
@@ -621,7 +623,7 @@ function showDevices(sta, btd) {
     const st = devs[t] ? devs[t].state : "";
     if (!paired(t)) {
       $("btText").textContent = `Typing goes to Bluetooth device ${t}, which has no device yet` +
-        (st === "pairing" ? ": pairing \u2013 on the device, add a Bluetooth keyboard and choose \u201cAKB Dongle\u201d" : "") +
+        (st === "pairing" ? `: pairing \u2013 on the device, add a Bluetooth keyboard and choose \u201cAKB Dongle (BT${t})\u201d` : "") +
         " \u2013 Fn+1 for the USB computer";
     } else {
       $("btText").textContent = `Typing goes to Bluetooth device ${t}: ${label(t)}` +
@@ -651,6 +653,7 @@ function showDevices(sta, btd) {
     const d = devs[n] || { state: "none" };
     const isPaired = paired(n), pairing = d.state === "pairing";
     let [text, cls] = DEV_STATE[d.state] || [d.state, "warn"];
+    text = text.replace("{n}", n);
     if (d.state === "idle" && String(n) === target) [text, cls] = ["Not connected \u2013 waiting for it", "warn"];
     const conn = Number(d.connected);
     let detail = d.state === "connected" && conn >= 0 ? "Connected for " + duration(conn) : text;
@@ -659,7 +662,7 @@ function showDevices(sta, btd) {
     row.className = "devrow";
     row.innerHTML = `<span class="num">${n}</span><span class="dot ${isPaired || pairing ? cls : ""}"></span>
       <div class="info"><div class="nm${isPaired ? "" : " none"}">${isPaired ? esc(label(n)) : pairing ? "Pairing\u2026" : "No device"}</div>
-      <div class="d">${esc(pairing && !isPaired ? text : detail)}${pairing && isPaired ? " \u00B7 " + esc(DEV_STATE.pairing[0]) : ""}</div></div>`;
+      <div class="d">${esc(pairing && !isPaired ? text : detail)}${pairing && isPaired ? " \u00B7 " + esc(DEV_STATE.pairing[0].replace("{n}", n)) : ""}</div></div>`;
     const pairBtn = document.createElement("button");
     pairBtn.className = "btn";
     pairBtn.textContent = pairing ? "Pairing\u2026" : isPaired ? "Replace" : "Pair";
@@ -682,7 +685,7 @@ async function selectTarget(n) {
     await command("target " + n, okOrErr);
     setMsg("btMsg", n === 1 ? "The keyboard types on the USB computer." : empty ?
       `Bluetooth device ${n} has no device yet, so the dongle is pairing: on the device, open its Bluetooth settings, ` +
-      "add a new device (keyboard) and choose <b>AKB Dongle</b> within 2 minutes." :
+      `add a new device (keyboard) and choose <b>AKB Dongle (BT${n})</b> within 2 minutes.` :
       `The keyboard now types on Bluetooth device ${n}. Press <b>Fn+1</b> on the keyboard (or click 1 here) to come back.`);
     refresh(true).catch(() => {});
   } catch (e) { setMsg("btMsg", explainError(e), true); }
@@ -694,17 +697,17 @@ async function pairDevice(n, replacing) {
   try {
     await command("host pair " + n, okOrErr);
     setMsg("btMsg", `Pairing Bluetooth device ${n}: on the device, open its Bluetooth settings, add a new device ` +
-      "(keyboard) and choose <b>AKB Dongle</b>. The dongle waits 2 minutes.");
+      `(keyboard) and choose <b>AKB Dongle (BT${n})</b>. The dongle waits 2 minutes. (On the keyboard: hold Fn+${n} for 3 s.)`);
     refresh(true).catch(() => {});
   } catch (e) { setMsg("btMsg", explainError(e), true); }
 }
 
 async function unpairDevice(n) {
-  if (!confirm(`Unpair Bluetooth device ${n}?\n\nThe dongle forgets it. Also remove \u201cAKB Dongle\u201d from ` +
+  if (!confirm(`Unpair Bluetooth device ${n}?\n\nThe dongle forgets it. Also remove \u201cAKB Dongle (BT${n})\u201d from ` +
                "that device's Bluetooth list.")) return;
   try {
     await command("host unpair " + n, okOrErr);
-    setMsg("btMsg", `Bluetooth device ${n} unpaired. Remove <b>AKB Dongle</b> from its Bluetooth list too.`);
+    setMsg("btMsg", `Bluetooth device ${n} unpaired. Remove <b>AKB Dongle (BT${n})</b> from its Bluetooth list too.`);
     refresh(true).catch(() => {});
   } catch (e) { setMsg("btMsg", explainError(e), true); }
 }

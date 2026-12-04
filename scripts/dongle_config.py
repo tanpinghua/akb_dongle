@@ -400,9 +400,9 @@ def print_status(sta):
             d = devs.get(n, {})
             host, state = d.get("host", "none"), d.get("state", "none")
             if host == "none":
-                line = "pairing - " + HOST_STATE["pairing"] if state == "pairing" else "none"
+                line = "pairing - " + HOST_STATE["pairing"].format(n=n) if state == "pairing" else "none"
             else:
-                line = f"{d.get('name') or 'paired'} ({host}), " + HOST_STATE.get(state, state)
+                line = f"{d.get('name') or 'paired'} ({host}), " + HOST_STATE.get(state, state).format(n=n)
                 if state == "connected" and d.get("connected", "-1") != "-1":
                     line += " for " + duration(d["connected"])
             print(f"  Bluetooth device {n}: {line}")
@@ -414,13 +414,14 @@ def print_status(sta):
 DEVICES = ("2", "3", "4")
 
 HOST_STATE = {
-    "pairing": "on the device, add a Bluetooth keyboard and choose \"AKB Dongle\"",
+    "pairing": "on the device, add a Bluetooth keyboard and choose \"AKB Dongle (BT{n})\"",
     "idle": "paired, not connected",
     "connecting": "connecting",
     "connected": "connected",
 }
 HOST_PAIR_HELP = ("Pairing: on the device, open its Bluetooth settings, add a new device (keyboard) and choose\n"
-                  "\"AKB Dongle\". The dongle waits 2 minutes. Then press Fn+{n} on the keyboard to type on it.")
+                  "\"AKB Dongle (BT{n})\". The dongle waits 2 minutes. Then press Fn+{n} on the keyboard to type on it.\n"
+                  "(On the keyboard: hold Fn+{n} for 3 seconds to start pairing.)")
 
 
 def ask_device(question):
@@ -489,7 +490,7 @@ def menu(d):
                 n = ask_device("Unpair Bluetooth device")
                 if n and input(f"  Unpair Bluetooth device {n}? [y/N] ").strip().lower() == "y":
                     d.host("unpair", n)
-                    print("Unpaired. Remove \"AKB Dongle\" from the device's Bluetooth list too.")
+                    print(f"Unpaired. Remove \"AKB Dongle (BT{n})\" from the device's Bluetooth list too.")
             elif choice == "t" and "devices" in sta:
                 n = input("  Type on (1 = USB computer, 2-4 = Bluetooth device): ").strip()
                 if n in ("1",) + DEVICES:
@@ -546,7 +547,8 @@ def main():
                 print(HOST_PAIR_HELP.format(n=a.args[0]))
             else:
                 d.host("unpair", a.args[0])
-                print(f"Bluetooth device {a.args[0]} unpaired. Remove \"AKB Dongle\" from its Bluetooth list too.")
+                print(f"Bluetooth device {a.args[0]} unpaired. Remove \"AKB Dongle (BT{a.args[0]})\" "
+                      "from its Bluetooth list too.")
         elif a.command == "target":
             where = a.args[0].lower() if len(a.args) == 1 else ""
             where = {"usb": "1"}.get(where, where)

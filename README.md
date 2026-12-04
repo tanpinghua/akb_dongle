@@ -92,22 +92,27 @@ follow the device you type on.
 
 To pair a device:
 
-1. On the settings page, section **4 Bluetooth devices**, click **Pair** next to a free
-   number (or `dongle_config.py host-pair 2`). The dongle waits 2 minutes; its LED blinks fast.
+1. Start pairing for a number, any of these ways (the dongle waits 2 minutes; its LED blinks fast):
+   - **hold Fn + the number (2, 3 or 4) for 3 seconds** on the keyboard;
+   - press Fn + a number that has no device yet;
+   - on the settings page, section **4 Bluetooth devices**, click **Pair** (or `dongle_config.py host-pair 2`).
 2. On the device, open its Bluetooth settings, add a new device (keyboard) and choose
-   **AKB Dongle**.
-3. Section 4 shows it **Connected**. Press **Fn** + its number and type.
+   **AKB Dongle (BT2)** (BT3, BT4: the dongle's Bluetooth name shows the number being paired,
+   so each device lists it with its own number).
+3. It types there straight away (section 4 shows it **Connected**).
 
-Fn + a number with no device yet goes into pairing mode for that number (LED blinks fast):
-pair the device as above within 2 minutes and it types there straight away. Typing stays on
-that number either way; press its Fn + number again to restart pairing, or another number to
-switch away (which stops the pairing).
+Typing stays on that number even if nothing pairs; press its Fn + number again to restart
+pairing, or another number to switch away (which stops the pairing).
+
+To **pair a device again** (for example after removing the dongle from its Bluetooth list) or
+**put another device on that number**: hold Fn + the number for 3 seconds and pair as above.
+The old device is forgotten only once the new one has paired.
 
 **Replace** pairs a new device under that number and forgets the old one (if none pairs
 within 2 minutes, the old one stays). The dongle connects to a device only when you switch
 to it. If the device you switch to is off or out of range,
 typing stays on it and the dongle keeps trying (every 10 s) until it is back.
-**Unpair** forgets a device; remove "AKB Dongle" from that device's Bluetooth list too.
+**Unpair** forgets a device; remove "AKB Dongle (BT2)" (or 3, 4) from that device's Bluetooth list too.
 Unpairing the keyboard (BOOTSEL 8 s) keeps the Bluetooth devices.
 
 Powered from a phone charger instead of a computer, the dongle sends typing to the first
@@ -222,7 +227,8 @@ development builds (`swap_fn_ctrl`, `swap_alt_cmd`) are converted automatically.
 
 - "Fn" below means whichever key is set to send `fn` (the fn key by default).
 - Fn+Esc toggles `top_row` from the keyboard.
-- Fn+1 … Fn+4 = type on the USB computer (1) or Bluetooth device 2–4.
+- Fn+1 … Fn+4 = type on the USB computer (1) or Bluetooth device 2–4; hold Fn+2 … Fn+4 for 3 s
+  to pair a device as that number.
 - Fn+←/→/↑/↓ = Home/End/PgUp/PgDn, Fn+Backspace = Delete, Fn+Enter = Insert.
 - Caps Lock LED follows the PC.
 - The battery level is read from the keyboard when it connects and every 5 minutes.

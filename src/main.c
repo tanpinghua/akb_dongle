@@ -174,6 +174,7 @@ int main(void) {
         usb_hid_task();      // runs TinyUSB
         button_task();
         out_task();
+        keymap_task(to_ms_since_boot(get_absolute_time()));
         led_task();
         watchdog_update();
     }

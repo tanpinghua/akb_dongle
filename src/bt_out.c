@@ -256,11 +256,26 @@ static int on_get_report(uint16_t cid, hid_report_type_t type, uint16_t report_i
     return 1;   // size 0 -> "unsupported request"
 }
 
+// --- the dongle's Bluetooth name ----------------------------------------------------------
+
+// The name tells each device which number it is: "AKB Dongle (BT2)" while pairing device 2
+// and while typing on it. Devices read it when they pair (and many again when they connect).
+static const char *const local_names[] = { "AKB Dongle (BT2)", "AKB Dongle (BT3)", "AKB Dongle (BT4)" };
+static int name_dev;   // device number the name shows now, 0 = plain "AKB Dongle"
+
+static void update_name(void) {
+    int dev = pairing_dev ? pairing_dev : bt_out_valid(out_target()) ? out_target() : 0;
+    if (!dev || dev == name_dev) return;   // typing on USB: keep the last one
+    name_dev = dev;
+    gap_set_local_name(local_names[dev - BT_OUT_FIRST]);
+}
+
 // --- pairing ----------------------------------------------------------------------------
 
 static void end_pairing(void) {
     if (!pairing_dev) return;
     pairing_dev = 0;
+    update_name();
     btstack_run_loop_remove_timer(&pairing_timer);
     gap_discoverable_control(0);
     gap_ssp_set_io_capability(SSP_IO_CAPABILITY_DISPLAY_ONLY);   // back to bt_keyboard.c's setting
@@ -281,8 +296,9 @@ void bt_out_start_pairing(int dev) {
     if (!bt_out_valid(dev)) return;
     fresh_pairing = false;
     printf("Bluetooth pairing for device %d: on the other device, add a Bluetooth keyboard and choose "
-           "\"AKB Dongle\" (within 2 minutes).\n", dev);
+           "\"AKB Dongle (BT%d)\" (within 2 minutes).\n", dev, dev);
     pairing_dev = dev;
+    update_name();
     // The dongle can't show or type a code itself: "Just Works" pairing
     gap_ssp_set_io_capability(SSP_IO_CAPABILITY_NO_INPUT_NO_OUTPUT);
     gap_discoverable_control(1);
@@ -335,6 +351,7 @@ void bt_out_unpair(int dev) {
 
 void bt_out_connect(int dev, bool now) {
     if (!bt_out_valid(dev)) return;
+    update_name();   // before the device connects (and reads it)
     host_t *h = host(dev);
     if (!h->paired || h->hid_cid) return;
     uint32_t t = btstack_run_loop_get_time_ms();

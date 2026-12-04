@@ -22,6 +22,10 @@ void out_consumer(uint16_t usage);
 bool out_select(int target);
 int out_target(void);
 
+// Pairing mode for Bluetooth device number target (2..4): the next device that pairs
+// becomes that number (replacing the one there). Ignored for the USB computer.
+void out_pair(int target);
+
 // Milliseconds since the last switch (for the LED), UINT32_MAX if never switched.
 uint32_t out_ms_since_switch(void);
 
