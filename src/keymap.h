@@ -17,8 +17,8 @@
 //   fkeys:                       F1-F12 plain; Fn+Fx = media function
 //   Fn+Esc toggles between the two.
 // Always: Fn+Left/Right/Up/Down = Home/End/PageUp/PageDown, Fn+Backspace = Delete,
-//         Fn+Enter = Insert, Fn+1 = type on the USB computer, Fn+2 = type on the
-//         Bluetooth device (output.h).  ("Fn" = whichever key is set to send fn.)
+//         Fn+Enter = Insert, Fn+1 = type on the USB computer, Fn+2..Fn+4 = type on
+//         Bluetooth device 2..4 (output.h).  ("Fn" = whichever key is set to send fn.)
 
 typedef enum {
     KEY_TARGET_CTRL = 0,

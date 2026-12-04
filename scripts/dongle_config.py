@@ -10,9 +10,9 @@ Usage:
   python dongle_config.py reset               all settings back to default
   python dongle_config.py pair                pair a new keyboard
   python dongle_config.py unpair              forget the keyboard, then look for a new one
-  python dongle_config.py host-pair           pair a Bluetooth device (the dongle as its keyboard)
-  python dongle_config.py host-unpair         forget the Bluetooth device
-  python dongle_config.py target usb|bt       type on the USB computer / the Bluetooth device
+  python dongle_config.py host-pair N         pair Bluetooth device N (2, 3 or 4): the dongle as its keyboard
+  python dongle_config.py host-unpair N       forget Bluetooth device N
+  python dongle_config.py target N            type on the USB computer (1) or Bluetooth device N (like Fn+N)
   add --port COM5 (Windows) or --port /dev/ttyACM0 (Linux) if auto-detect fails
 
 Settings (NAME VALUE):
@@ -304,9 +304,17 @@ class Dongle:
         name = next((l[4:].strip() for l in lines if l.startswith("KBN ")), "")
         if name:
             sta["name"] = name
-        host_name = next((l[4:].strip() for l in lines if l.startswith("HSN ")), "")
-        if host_name:
-            sta["host_name"] = host_name
+        devs = {}
+        for line in lines:
+            if line.startswith("BTD "):
+                d = _parse_kv(line)
+                devs[d.get("dev")] = d
+        for line in lines:
+            m = re.match(r"BTN (\d+) (.*)$", line)
+            if m and m.group(1) in devs:
+                devs[m.group(1)]["name"] = m.group(2).strip()
+        if devs:
+            sta["devices"] = devs
         cfg = _parse_kv(lines[-1])
         if "fn" not in cfg:
             raise ValueError("the dongle's firmware is older than this script; install the latest "
@@ -320,13 +328,13 @@ class Dongle:
         self.command("unpair", done=lambda l: l.startswith(("OK", "ERR")))
 
     def _need_host_support(self):
-        if "target" not in self.status()[0]:
+        if "devices" not in self.status()[0]:
             raise ValueError("the dongle's firmware is too old for a Bluetooth device (needs 1.1); install the "
                              "latest firmware from https://github.com/tanpinghua/akb_dongle/releases/latest")
 
-    def host(self, action):
+    def host(self, action, dev):
         self._need_host_support()
-        self.command(f"host {action}", done=lambda l: l.startswith(("OK", "ERR")))
+        self.command(f"host {action} {dev}", done=lambda l: l.startswith(("OK", "ERR")))
 
     def target(self, where):
         self._need_host_support()
@@ -386,29 +394,38 @@ def print_status(sta):
         details.append("firmware " + sta["fw"])
     if details:
         print("  " + ", ".join(details))
-    if "target" in sta:   # firmware 1.1+
-        host = sta.get("host", "none")
-        pairing = sta.get("host_state") == "pairing"
-        if host == "none":
-            print("  Bluetooth device: none paired")
-        else:
-            name = sta.get("host_name")
-            state = "" if pairing else ", " + HOST_STATE.get(sta.get("host_state"), sta.get("host_state", "?"))
-            print(f"  Bluetooth device: {name or 'paired'} ({host}){state}")
-        if pairing:
-            print("  " + HOST_STATE["pairing"] + (" (it replaces the current one)" if host != "none" else ""))
-        print("  Typing goes to: " + ("the Bluetooth device (Fn+1 = USB computer)" if sta["target"] == "bt"
-                                      else "the USB computer" + (" (Fn+2 = Bluetooth device)" if host != "none" else "")))
+    devs = sta.get("devices")
+    if devs:   # firmware 1.1+
+        for n in DEVICES:
+            d = devs.get(n, {})
+            host, state = d.get("host", "none"), d.get("state", "none")
+            if host == "none":
+                line = "pairing - " + HOST_STATE["pairing"] if state == "pairing" else "none"
+            else:
+                line = f"{d.get('name') or 'paired'} ({host}), " + HOST_STATE.get(state, state)
+                if state == "connected" and d.get("connected", "-1") != "-1":
+                    line += " for " + duration(d["connected"])
+            print(f"  Bluetooth device {n}: {line}")
+        t = sta.get("target", "1")
+        print("  Typing goes to: " + ("1, the USB computer" if t == "1" else
+                                      f"{t}, Bluetooth device {t}" + (f" ({devs[t]['name']})" if devs.get(t, {}).get("name") else "")))
 
+
+DEVICES = ("2", "3", "4")
 
 HOST_STATE = {
-    "pairing": "Pairing: on the device, add a Bluetooth keyboard and choose \"AKB Dongle\"",
+    "pairing": "on the device, add a Bluetooth keyboard and choose \"AKB Dongle\"",
     "idle": "paired, not connected",
     "connecting": "connecting",
     "connected": "connected",
 }
 HOST_PAIR_HELP = ("Pairing: on the device, open its Bluetooth settings, add a new device (keyboard) and choose\n"
-                  "\"AKB Dongle\". The dongle waits 2 minutes.")
+                  "\"AKB Dongle\". The dongle waits 2 minutes. Then press Fn+{n} on the keyboard to type on it.")
+
+
+def ask_device(question):
+    answer = input(f"  {question} (2, 3 or 4; Enter = cancel): ").strip()
+    return answer if answer in DEVICES else None
 
 
 def choose(name, cfg):
@@ -438,11 +455,10 @@ def menu(d):
         print("  r  Reset all settings to default")
         print("  p  Pair a new keyboard")
         print("  u  Unpair the keyboard (the dongle then looks for a new one)")
-        if "target" in sta:
+        if "devices" in sta:
             print("  b  Pair a Bluetooth device (the dongle as its keyboard)")
-            if sta.get("host", "none") != "none":
-                print("  x  Unpair the Bluetooth device")
-                print("  t  Type on the " + ("USB computer" if sta["target"] == "bt" else "Bluetooth device"))
+            print("  x  Unpair a Bluetooth device")
+            print("  t  Choose where to type (1 = USB computer, 2-4 = Bluetooth device; or Fn+1..Fn+4)")
         print("  q  Quit")
         try:
             choice = input("Choose: ").strip().lower()
@@ -464,15 +480,20 @@ def menu(d):
                 d.pair()
                 print("Pairing: hold the keyboard's power button until its light blinks; when the dongle's")
                 print("LED is on with a short blink each second, type 0000 then Enter on the keyboard.")
-            elif choice == "b" and "target" in sta:
-                d.host("pair")
-                print(HOST_PAIR_HELP)
-            elif choice == "x" and sta.get("host", "none") != "none":
-                if input("  Unpair the Bluetooth device? [y/N] ").strip().lower() == "y":
-                    d.host("unpair")
+            elif choice == "b" and "devices" in sta:
+                n = ask_device("Pair as Bluetooth device")
+                if n:
+                    d.host("pair", n)
+                    print(HOST_PAIR_HELP.format(n=n))
+            elif choice == "x" and "devices" in sta:
+                n = ask_device("Unpair Bluetooth device")
+                if n and input(f"  Unpair Bluetooth device {n}? [y/N] ").strip().lower() == "y":
+                    d.host("unpair", n)
                     print("Unpaired. Remove \"AKB Dongle\" from the device's Bluetooth list too.")
-            elif choice == "t" and sta.get("host", "none") != "none":
-                d.target("usb" if sta["target"] == "bt" else "bt")
+            elif choice == "t" and "devices" in sta:
+                n = input("  Type on (1 = USB computer, 2-4 = Bluetooth device): ").strip()
+                if n in ("1",) + DEVICES:
+                    d.target(n)
             else:
                 print("?")
         except (EOFError, KeyboardInterrupt):
@@ -517,16 +538,21 @@ def main():
         elif a.command == "unpair":
             d.unpair()
             print("Keyboard unpaired; the dongle is looking for a keyboard to pair.")
-        elif a.command == "host-pair":
-            d.host("pair")
-            print(HOST_PAIR_HELP)
-        elif a.command == "host-unpair":
-            d.host("unpair")
-            print("Bluetooth device unpaired. Remove \"AKB Dongle\" from its Bluetooth list too.")
+        elif a.command in ("host-pair", "host-unpair"):
+            if len(a.args) != 1 or a.args[0] not in DEVICES:
+                sys.exit(f"usage: dongle_config.py {a.command} N   (N = 2, 3 or 4)")
+            if a.command == "host-pair":
+                d.host("pair", a.args[0])
+                print(HOST_PAIR_HELP.format(n=a.args[0]))
+            else:
+                d.host("unpair", a.args[0])
+                print(f"Bluetooth device {a.args[0]} unpaired. Remove \"AKB Dongle\" from its Bluetooth list too.")
         elif a.command == "target":
-            if len(a.args) != 1 or a.args[0].lower() not in ("usb", "bt"):
-                sys.exit("usage: dongle_config.py target usb|bt")
-            d.target(a.args[0].lower())
+            where = a.args[0].lower() if len(a.args) == 1 else ""
+            where = {"usb": "1"}.get(where, where)
+            if where not in ("1",) + DEVICES:
+                sys.exit("usage: dongle_config.py target N   (1 = USB computer, 2-4 = Bluetooth device)")
+            d.target(where)
         sta, cfg = d.status()
         print_status(sta)
         print_settings(cfg)

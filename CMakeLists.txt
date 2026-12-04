@@ -25,6 +25,7 @@ add_executable(akb_dongle
     src/bt_keyboard.c
     src/bt_demux.c
     src/bt_out.c
+    src/hid_device_multi.c
     src/console.c
     src/keymap.c
     src/output.c

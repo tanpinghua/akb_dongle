@@ -32,10 +32,10 @@ static void print_help(void) {
            "  reset                  settings back to defaults\n"
            "  pair                   pair a new keyboard (old one kept until a new one connects)\n"
            "  unpair                 forget the keyboard, then look for a new one\n"
-           "  target usb|bt          type on the USB computer / the Bluetooth device (Fn+1 / Fn+2)\n"
-           "  host pair              pair a device that uses the dongle as a Bluetooth keyboard\n"
-           "  host unpair            forget that device\n"
-           "  host connect           connect to it now\n"
+           "  target 1|2|3|4         type on the USB computer (1) / Bluetooth device 2-4 (Fn+1..Fn+4)\n"
+           "  host pair N            pair Bluetooth device N (2-4): a device that uses the dongle as its keyboard\n"
+           "  host unpair N          forget Bluetooth device N\n"
+           "  host connect N         connect to Bluetooth device N now\n"
            "  raw                    toggle raw report log\n"
            "  tap HEX                debug: press and release key usage HEX (e.g. 39 = Caps Lock)\n"
            "  boot                   reboot into the UF2 bootloader\n");
@@ -50,20 +50,21 @@ static void print_status(void) {
     uint32_t uptime = to_ms_since_boot(get_absolute_time()) / 1000;
     const char *name = bt_keyboard_name();
 
-    char host[20];
-    bool have_host = bt_out_address(host);
 
     bt_keyboard_print_status();
     bt_out_print_status();
     printf("Firmware %s, uptime %lus, last reset: %s\n", FW_VERSION, (unsigned long)uptime, reset_reason);
-    printf("STA state=%s keyboard=%s battery=%d connected=%d caps=%d uptime=%lu reset=%s fw=%s"
-           " target=%s host=%s host_state=%s host_connected=%d\n",
+    printf("STA state=%s keyboard=%s battery=%d connected=%d caps=%d uptime=%lu reset=%s fw=%s target=%d\n",
            names[st], have ? addr : "none", battery, bt_keyboard_connected_seconds(),
            (out_leds() & 0x02) != 0, (unsigned long)uptime, reset_reason, FW_VERSION,
-           out_target_name(out_target()), have_host ? host : "none",
-           bt_out_status_name(bt_out_status()), bt_out_connected_seconds());
+           out_target());
     if (name[0]) printf("KBN %s\n", name);   // keyboard name, may contain spaces
-    if (bt_out_name()[0]) printf("HSN %s\n", bt_out_name());   // Bluetooth device name
+    for (int dev = BT_OUT_FIRST; dev <= BT_OUT_LAST; dev++) {   // Bluetooth devices
+        char host[20];
+        printf("BTD dev=%d host=%s state=%s connected=%d\n", dev, bt_out_address(dev, host) ? host : "none",
+               bt_out_status_name(bt_out_status(dev)), bt_out_connected_seconds(dev));
+        if (bt_out_name(dev)[0]) printf("BTN %d %s\n", dev, bt_out_name(dev));   // its name, may contain spaces
+    }
     keymap_print_config();
 }
 
@@ -103,28 +104,30 @@ static void execute(char *cmd) {
         bt_keyboard_unpair();
         printf("OK\n");
     } else if (!strcasecmp(c, "target") || !strcasecmp(c, "t")) {
-        if (argc == 2 && !strcasecmp(argv[1], "usb")) {
-            out_select(OUT_USB);
-        } else if (argc == 2 && !strcasecmp(argv[1], "bt")) {
-            if (!bt_out_paired()) {
-                printf("ERR no Bluetooth device paired (host pair)\n");
-                return;
-            }
-            out_select(OUT_BT);
-        } else {
-            printf("ERR usage: target usb|bt\n");
+        int t = argc == 2 ? (!strcasecmp(argv[1], "usb") ? OUT_USB : atoi(argv[1])) : 0;
+        if (t < OUT_USB || t > OUT_LAST) {
+            printf("ERR usage: target 1|2|3|4 (1 = USB computer, 2-4 = Bluetooth device)\n");
             return;
         }
-        printf("OK target=%s\n", out_target_name(out_target()));
+        if (!out_select(t)) {
+            printf("ERR no Bluetooth device %d paired (host pair %d)\n", t, t);
+            return;
+        }
+        printf("OK target=%d\n", out_target());
     } else if (!strcasecmp(c, "host")) {
-        if (argc == 2 && !strcasecmp(argv[1], "pair")) {
-            bt_out_start_pairing();
-        } else if (argc == 2 && !strcasecmp(argv[1], "unpair")) {
-            bt_out_unpair();
-        } else if (argc == 2 && !strcasecmp(argv[1], "connect")) {
-            bt_out_connect();
+        int dev = argc == 3 ? atoi(argv[2]) : 0;
+        if (!bt_out_valid(dev)) {
+            printf("ERR usage: host pair|unpair|connect N (N = 2, 3 or 4)\n");
+            return;
+        }
+        if (!strcasecmp(argv[1], "pair")) {
+            bt_out_start_pairing(dev);
+        } else if (!strcasecmp(argv[1], "unpair")) {
+            bt_out_unpair(dev);
+        } else if (!strcasecmp(argv[1], "connect")) {
+            bt_out_connect(dev);
         } else {
-            printf("ERR usage: host pair|unpair|connect\n");
+            printf("ERR usage: host pair|unpair|connect N (N = 2, 3 or 4)\n");
             return;
         }
         printf("OK\n");

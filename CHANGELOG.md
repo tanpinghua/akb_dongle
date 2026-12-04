@@ -2,20 +2,22 @@
 
 ## v1.1
 
-**New: a second device over Bluetooth.** The dongle can now also be a Bluetooth keyboard (with
-media keys) for one more device, such as a tablet, phone or second computer, while it stays the
-USB keyboard of the computer it is plugged into.
-- **Fn+1** types on the USB computer, **Fn+2** on the Bluetooth device. Both stay connected,
-  so switching is instant; the dongle LED blinks once (USB) or twice (Bluetooth).
+**New: up to three more devices over Bluetooth.** The dongle can now also be a Bluetooth
+keyboard (with media keys) for up to three more devices, such as tablets, phones or other
+computers, while it stays the USB keyboard of the computer it is plugged into.
+- **Fn+1** types on the USB computer, **Fn+2**, **Fn+3** and **Fn+4** on Bluetooth device 2, 3
+  and 4. All stay connected, so switching is instant; the dongle LED blinks 1–4 times.
 - Key remapping and the Caps Lock light follow the device you type on.
-- Pair it in the [settings page](https://tanpinghua.github.io/akb_dongle/), section
-  **4 Bluetooth device** (or `dongle_config.py host-pair`): on the device, add a Bluetooth
-  keyboard and choose **AKB Dongle**. One device at a time; it reconnects by itself.
-- Powered from a charger instead of a computer, the dongle types on the Bluetooth device.
-- Unpairing the keyboard keeps the Bluetooth device, and the other way round.
+- Pair them in the [settings page](https://tanpinghua.github.io/akb_dongle/), section
+  **4 Bluetooth devices** (or `dongle_config.py host-pair 2`): on the device, add a Bluetooth
+  keyboard and choose **AKB Dongle**. They reconnect by themselves.
+- Powered from a charger instead of a computer, the dongle types on the first Bluetooth device.
+- Unpairing the keyboard keeps the Bluetooth devices, and the other way round.
 
-Settings page: new section **4 Bluetooth device**; the Wireless Keyboard is now section 5.
-`dongle_config.py`: `host-pair`, `host-unpair`, `target usb|bt`, and the menu entries b / x / t.
+Settings page: new section **4 Bluetooth devices** (where typing goes, pair / replace / unpair
+each device); the Wireless Keyboard is now section 5; keys 1–4 in the keyboard drawing show
+USB / BT2 / BT3 / BT4. `dongle_config.py`: `host-pair N`, `host-unpair N`, `target N`, and the
+menu entries b / x / t.
 
 **Install:** download `akb_dongle-v1.1.uf2` below. Hold the Pico's BOOTSEL button while you plug
 it in, then copy the file onto the **RP2350** drive that appears. The keyboard pairing and your

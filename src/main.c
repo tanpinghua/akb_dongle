@@ -7,8 +7,8 @@
 //   slow blink   connecting to the paired keyboard
 //   short blip   waiting for the paired keyboard (press a key on it to wake it)
 //   triple blip  a settings tool (web page / dongle_config.py) has the console open
-//   1 / 2 blinks just switched typing to the USB computer / the Bluetooth device (Fn+1 / Fn+2)
-// Pairing a Bluetooth device (console: host pair) blinks fast like pairing a keyboard.
+//   1-4 blinks  just switched typing to the USB computer (1) / Bluetooth device 2-4 (Fn+1..Fn+4)
+// Pairing a Bluetooth device (console: host pair N) blinks fast like pairing a keyboard.
 // Priority: button > pairing > switch > settings tool > keyboard status.
 //
 // BOOTSEL button (action happens on release; the LED shows what you'll get):
@@ -38,7 +38,7 @@
 
 #define HOLD_UNPAIR_MS 8000
 #define KEY_BLINK_MS  60     // LED goes off this long on each key press while connected
-#define SWITCH_SHOW_MS 1200  // LED shows the new target this long after Fn+1 / Fn+2
+#define SWITCH_SHOW_MS 1500  // LED shows the new target this long after Fn+1..Fn+4
 
 // --- BOOTSEL button (shares the flash chip-select pin, so this must run from RAM) ---
 
@@ -116,8 +116,8 @@ static void led_task(void) {
     } else if (bt_out_pairing() && st != BT_KB_PAIRING && st != BT_KB_WAIT_PIN) {
         want = (t / 150) % 2;                       // pairing a Bluetooth device
     } else if (!pairing_now && since_switch < SWITCH_SHOW_MS) {
-        // just switched: blinks after a short gap, 1 = USB computer, 2 = Bluetooth device
-        uint32_t blinks = out_target() == OUT_BT ? 2 : 1;
+        // just switched: after a short gap, as many blinks as the Fn number
+        uint32_t blinks = (uint32_t)out_target();   // 1 = USB computer, 2..4 = Bluetooth device
         want = (since_switch / 150) % 2 == 1 && since_switch / 300 < blinks;
     } else if (!pairing_now && usb_console_open()) {
         uint32_t p = t % 2000;                      // triple blip: settings tool connected

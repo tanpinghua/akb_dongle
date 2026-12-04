@@ -34,7 +34,7 @@ static uint16_t got_consumer;
 static int selected = -1;
 void out_keyboard(uint8_t m, const uint8_t k[6]) { out_mods = m; memcpy(out_keys, k, 6); }
 void out_consumer(uint16_t u) { got_consumer = u; }
-void out_select(out_target_t t) { selected = (int)t; }
+bool out_select(int t) { selected = t; return true; }
 
 // --- helpers -------------------------------------------------------------------------
 #define LCTRL  KEYBOARD_MODIFIER_LEFTCTRL
@@ -125,10 +125,16 @@ int main(void) {
     press(RGUI, false, HID_KEY_ESCAPE, 0, 0, 0);                    // right Cmd is Fn now
     assert(keymap_config()->fkeys_first == !before);
 
-    // 6b. Fn+1 / Fn+2 pick where typing goes; the digit itself isn't typed
+    // 6b. Fn+1..Fn+4 pick where typing goes; the digit itself isn't typed
     press(RGUI, false, HID_KEY_2, 0, 0, 0);
-    assert(selected == OUT_BT);
+    assert(selected == 2);
+    press(RGUI, false, HID_KEY_4, 0, 0, 0);
+    assert(selected == 4);
+    press(RGUI, false, HID_KEY_3, 0, 0, 0);
+    assert(selected == 3);
     press(RGUI, false, HID_KEY_1, 0, 0, 0);
+    assert(selected == OUT_USB);
+    press(RGUI, false, HID_KEY_5, 0, HID_KEY_5, 0);                  // Fn+5: just "5"
     assert(selected == OUT_USB);
     selected = -1;
     press(0, false, HID_KEY_2, 0, HID_KEY_2, 0);                     // without Fn: just "2"

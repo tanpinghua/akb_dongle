@@ -215,11 +215,10 @@ static void translate(uint8_t key, bool fn, held_key_t *h) {
             h->out_key = 0;  // swallow
             break;
         case HID_KEY_1:           // type on the USB computer
-            out_select(OUT_USB);
-            h->out_key = 0;
-            break;
-        case HID_KEY_2:           // type on the Bluetooth device
-            out_select(OUT_BT);
+        case HID_KEY_2:           // ...or on Bluetooth device 2, 3, 4
+        case HID_KEY_3:
+        case HID_KEY_4:
+            out_select(OUT_USB + (key - HID_KEY_1));
             h->out_key = 0;
             break;
         case HID_KEY_BACKSPACE:   h->out_key = HID_KEY_DELETE;    break;

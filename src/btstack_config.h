@@ -24,7 +24,8 @@
 #define HAVE_MALLOC
 
 // Link keys are stored in flash (TLV) by the SDK's btstack_cyw43 glue
-#define NVM_NUM_LINK_KEYS 4
+// Keyboard + 3 Bluetooth devices, plus room while pairing a replacement
+#define NVM_NUM_LINK_KEYS 8
 #define NVM_NUM_DEVICE_DB_ENTRIES 4
 
 #define HAVE_EMBEDDED_TIME_MS
