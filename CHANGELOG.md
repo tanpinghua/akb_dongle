@@ -9,6 +9,8 @@ computers, while it stays the USB keyboard of the computer it is plugged into.
   and 4; the dongle LED blinks 1–4 times. The dongle connects to the device you switch to
   (what you type meanwhile arrives once it is connected) and disconnects from the others, so
   their own on-screen keyboards work.
+- If the device you type on is off or out of range, the LED blinks slowly and the dongle keeps
+  trying, so it connects as soon as the device is back.
 - Key remapping and the Caps Lock light follow the device you type on.
 - Pair them in the [settings page](https://tanpinghua.github.io/akb_dongle/), section
   **4 Bluetooth devices** (or `dongle_config.py host-pair 2`): on the device, add a Bluetooth
